@@ -71,6 +71,10 @@ def parsers_date(name):
 def rule_for(filename):
     """saved settings for files whose name matches a rule in generic_rules.json (first match wins)"""
     import json
+    from ppc import filerules      # PMS MANAGER: the database's rules (imp.FileRule) first
+    r = filerules.rule_for(filename)
+    if r:
+        return r
     if not os.path.exists(RULES_FILE):
         return {}
     try:

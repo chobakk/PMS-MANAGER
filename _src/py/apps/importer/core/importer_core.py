@@ -334,6 +334,8 @@ class Job:
                     self.lib, self.what = None, 'Drawing status PDF -> Excel'
                 except Exception:
                     pass  # no readable table (scan, other layout): stays a library file
+            if rule and not self.name.lower().endswith(LIB_EXT):      # PMS MANAGER: a saved rule (imp.FileRule) means a table, also for files on a share
+                self.lib, self.what = None, rule.get('name') or self.what
 
     def short_kind(self):
         if self.kind:

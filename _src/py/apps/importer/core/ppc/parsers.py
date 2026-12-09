@@ -118,6 +118,9 @@ def date_from_name(name):
 
 
 def detect(name):
+    from . import filerules      # PMS MANAGER: a rule with Generic = 1 sends the file to the table reader
+    if filerules.force_generic(name):
+        return None
     n = name.lower()
     if n.endswith(('.pdf', '.docx', '.doc', '.pptx', '.ppt', '.jpg', '.jpeg', '.png', '.msg', '.zip', '.rar', '.dwg')):
         return None                     # a PDF copy of a report is a document, not a data file

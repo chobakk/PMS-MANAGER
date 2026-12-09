@@ -207,6 +207,14 @@ patch(os.path.join(CORE, 'load.py'), "        elif kind == 'DailyPMS':\n        
       "            if as_date:\n"
       "                res.data_date = as_date\n"
       "        elif kind == 'DailyPMS':\n            cut = None if dry else actual_curve_cutoff(name)")
+# Importer: how each kind of Soleh file is imported lives in the database (imp.FileRule, vendor_src\filerules.py), read before generic_rules.json
+shutil.copy2(os.path.join(ROOT, 'vendor_src', 'filerules.py'), os.path.join(CORE, 'ppc', 'filerules.py'))
+patch(os.path.join(CORE, 'importer_core.py'), '                    pass  # no readable table (scan, other layout): stays a library file\n\n    def short_kind(self):',
+      "                    pass  # no readable table (scan, other layout): stays a library file\n            if rule and not self.name.lower().endswith(LIB_EXT):      # PMS MANAGER: a saved rule (imp.FileRule) means a table, also for files on a share\n                self.lib, self.what = None, rule.get('name') or self.what\n\n    def short_kind(self):")
+patch(os.path.join(CORE, 'generic_import.py'), '    import json\n    if not os.path.exists(RULES_FILE):',
+      "    import json\n    from ppc import filerules      # PMS MANAGER: the database's rules (imp.FileRule) first\n    r = filerules.rule_for(filename)\n    if r:\n        return r\n    if not os.path.exists(RULES_FILE):")
+patch(os.path.join(CORE, 'ppc', 'parsers.py'), "def detect(name):\n    n = name.lower()\n",
+      "def detect(name):\n    from . import filerules      # PMS MANAGER: a rule with Generic = 1 sends the file to the table reader\n    if filerules.force_generic(name):\n        return None\n    n = name.lower()\n")
 patch(os.path.join(W, 'index.html'), '<script src="/app.js?v=17"></script>', '<script src="/reports.js?v=17"></script><script src="/app.js?v=17"></script>')
 patch(os.path.join(W, 'app.js'), '  try { await p.fn(v);', "  if (!S.days.length && !p.admin && !['rep', 'map'].includes(p.id)) { v.innerHTML = `<div class=\"empty\">${tr('No daily reports loaded yet. Import a daily PMS file with the Importer first.')}</div>`; return; }      // empty database: a plain note instead of \"Could not load\"\n  try { await p.fn(v);")
 
