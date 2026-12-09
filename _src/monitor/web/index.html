@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMS MANAGER Site Monitor</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/app.css?v=17">
+<link rel="stylesheet" href="/ui.css?v=17">
+</head>
+<body>
+<div id="splash"><img src="/img/logo_full.png" alt=""><div class="sp-t">PMS MANAGER Site Monitor</div><div class="sp-s">Abadan Refinery Upgrading Project · Soleh Iran</div><div class="sp-bar"><i></i></div><div class="sp-m" id="spmsg">connecting to the PPC database ...</div></div>
+<aside id="side">
+  <div class="brand"><img src="/img/icon_256.png" alt=""><div><b>PMS MANAGER Site Monitor</b><span>Soleh Iran</span></div></div>
+  <nav id="nav"></nav>
+  <div class="side-foot">
+    <div id="live" class="live"><i></i><span>connecting ...</span></div>
+    <button class="ghost sm" id="btnSettings" title="Database connection"><i class="ico i-settings"></i>Settings</button>
+    <button class="ghost sm" id="btnTheme" title="Light / dark"><i class="ico i-theme"></i>Theme</button>
+    <select class="ghost sm" id="langSel" title="Language"><option value="en">English</option><option value="fa">فارسی</option></select>
+    <div id="userChip" class="userchip hidden"></div>
+  </div>
+</aside>
+<main id="main">
+  <header id="top">
+    <div class="ttl"><h1 id="pgTitle">Dashboard</h1><div id="pgSub" class="sub"></div></div>
+    <div id="gsWrap"><span class="gsi"><i class="ico i-search"></i></span><input id="gs" autocomplete="off" placeholder="Search everything ...  (Ctrl+K)"><div id="gsPanel" class="hidden"></div></div>
+    <div class="tools">
+      <div class="seg" id="ctrSeg" style="display:none"></div>
+      <button class="datebtn" id="dateBtn"><i class="ico i-calendar"></i><span id="dateLbl">—</span></button>
+      <button class="btn clr" id="btnClear" title="Clear every filter and show all the data up to the newest day">⟲ Clear filters · all data</button>
+      <label class="unitpick" id="unitWrap"><span>Unit</span><select id="unitSel"><option value="">All units</option></select></label>
+      <button class="icon" id="btnRefresh" title="Refresh (F5)">↻</button>
+    </div>
+  </header>
+  <section id="view"></section>
+</main>
+<div id="toast"></div>
+<div id="modal" class="hidden"></div>
+<script src="/core.js?v=17"></script><script src="/userdata.js?v=17"></script><script src="/charts.js?v=17"></script><script src="/pms.js?v=17"></script><script src="/pages.js?v=17"></script><script src="/pages2.js?v=17"></script><script src="/momreg.js?v=17"></script><script src="/sort.js?v=17"></script><script src="/ctx.js?v=17"></script><script src="/smart.js?v=17"></script><script src="/about.js?v=17"></script><script src="/map.js?v=17"></script><script src="/model3d.js?v=17"></script><script src="/i18n.js?v=17"></script><script src="/admin.js?v=17"></script><script src="/reports.js?v=17"></script><script src="/app.js?v=17"></script>
+</body>
+</html>

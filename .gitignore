@@ -1,0 +1,19 @@
+# builds and temp
+dist/
+_tmp/
+__pycache__/
+*.pyc
+*.log
+build_info.cs
+
+# never commit: databases, backups, connections, keys
+*.bak
+*.mdf
+*.ldf
+*.pfx
+*.key
+*.pem
+keys/
+conn*.json
+server.txt
+.env

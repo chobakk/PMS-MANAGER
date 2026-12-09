@@ -1,0 +1,42 @@
+# Every push to main: build PMS MANAGER.exe on Windows and publish it as release v1.1.<run number>.
+# The app checks the latest release when it starts and offers the update (host\Update.cs).
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Python packages
+        run: python -m pip install --disable-pip-version-check pyinstaller pyodbc pymssql cryptography pillow pymupdf pywin32 arabic-reshaper python-bidi numpy
+      - name: Build
+        shell: powershell
+        env:
+          PMS_VERSION: 1.1.${{ github.run_number }}
+          PMS_REPO: ${{ github.repository }}
+          PMS_WORK: ${{ runner.temp }}\pms
+        run: |
+          $env:PMS_PY = (Get-Command python).Source
+          New-Item -ItemType Directory -Force $env:PMS_WORK | Out-Null
+          .\build.ps1 -NoVendor
+      - name: Upload log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: ${{ runner.temp }}\pms\*.log
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.${{ github.run_number }}
+          name: PMS MANAGER 1.1.${{ github.run_number }}
+          body: Built from ${{ github.sha }}. Open PMS MANAGER and it offers this update by itself.
+          files: dist/PMS MANAGER.exe

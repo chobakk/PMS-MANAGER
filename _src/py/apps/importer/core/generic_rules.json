@@ -1,0 +1,13 @@
+{
+  "_help": "Saved settings for 'Other' files. match = regular expression on the file name (case ignored), first match wins. dataset = table name under imp. header = header row(s): 9 | '9+10' join rows | '5/3' row 5 else row 3 | 'Sheet=9+10; *=4'. sheets = list of sheets (optional, default all visible).",
+  "rules": [
+    {"name": "Civil estimate Phase 2-2 (technical office)", "match": "برآورد فاز ?2-2.*[.]xls", "dataset": "Civil_Estimate_P22",
+     "header": "Sheet1=3+4"},
+    {"name": "6 Month Plan (weekly, Consortium)", "match": "^6 Month Plan .*[.]xls", "dataset": "SixM_Plan",
+     "header": "PMS-Overall=9+10; QTY Base=5/3"},
+    {"name": "6M Remain Analysis", "match": "^Remain Anal", "dataset": "SixM_Remain_Analysis"},
+    {"name": "6M Engineering drawing status", "match": "^DWG Status for 6M Plan", "dataset": "SixM_DWG_Status"},
+    {"name": "Structure drawing and material status (PDF -> Excel)", "match": "(استراکچر|structure|dwg).*[.]pdf$",
+     "dataset": "DWG_Structure_Status", "header": "1", "pdf_table": true}
+  ]
+}
