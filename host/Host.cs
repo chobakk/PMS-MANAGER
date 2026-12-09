@@ -128,15 +128,18 @@ static class Db
         if (env != null) list.Add(env);
         try { list.Add(File.ReadAllText(ServerFile).Trim()); } catch { }
         int known = list.Count;        // the servers named by the variable or remembered from last time
-        list.AddRange(new string[] { @".\DATABASE_SOLE", @".\SQLEXPRESS", ".", @".\DATABASE_POWERBI" });      // DATABASE_SOLE: Soleh's own instance
+        // the default: Soleh Iran's SQL Server (DESKTOP-F1N473V, instance DATABASE_SOLE, fixed port 1433) by name, then by address, then local instances
+        string[] soleh = { @"DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE", "172.17.85.61,1433" };
+        list.AddRange(soleh);
+        list.AddRange(new string[] { @".\DATABASE_SOLE", @".\SQLEXPRESS", ".", @".\DATABASE_POWERBI" });
         string first = null;
         for (int i = 0; i < list.Count; i++)
         {
             string s = list[i];
             try
             {
-                // a known server gets 20 s: a busy PC can take longer than 4 s to answer, which showed "No SQL Server" by mistake
-                DataTable t = Run(s, "master", "SELECT CASE WHEN DB_ID(@n) IS NULL THEN 0 ELSE 1 END", P("n", Main_), 30, i < known ? 20 : 4).Tables[0];
+                // a known server gets 20 s (a busy PC can take longer than 4 s to answer, which showed "No SQL Server" by mistake), Soleh's server 10 s
+                DataTable t = Run(s, "master", "SELECT CASE WHEN DB_ID(@n) IS NULL THEN 0 ELSE 1 END", P("n", Main_), 30, i < known ? 20 : i < known + soleh.Length ? 10 : 4).Tables[0];
                 if (first == null) first = s;
                 if (Convert.ToInt32(t.Rows[0][0]) == 1) { Use(s); return "ok"; }
             }
