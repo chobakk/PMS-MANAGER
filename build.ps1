@@ -1,4 +1,4 @@
-# Builds dist\PMS MANAGER.exe: ONE file carrying Site Monitor, the Importer (zip of its folder) and the WebView2 DLLs (see host\Host.cs Extract).
+﻿# Builds dist\PMS MANAGER.exe: ONE file carrying Site Monitor, the Importer (zip of its folder) and the WebView2 DLLs (see host\Host.cs Extract).
 #   powershell -ExecutionPolicy Bypass -File build.ps1            (this PC: vendor.py refreshes _src first)
 #   powershell -ExecutionPolicy Bypass -File build.ps1 -NoVendor  (GitHub Actions: builds the committed _src; PMS_PY / PMS_WORK set there)
 param([switch]$NoVendor)
@@ -41,6 +41,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory("$out\bin\PMS Importer", "$out\PMS Importer.zip", 'Optimal', $false)
 $r = @("-resource:$root\host\shell.html,shell.html", "-resource:$root\host\soleh_logo.png,soleh_logo.png", "-resource:$out\PMS Importer.zip,bin/PMS Importer.zip", "-resource:$out\bin\PMS Monitor.exe,bin/PMS Monitor.exe") +
      @($dlls | ForEach-Object { "-resource:$out\bin\$_,bin/$_" })
+# empty starter databases (db\make_template.sql): never committed (public repo), so only builds made on this PC carry them
+foreach ($n in 'PPC_Soleh', 'PPC_Soleh_Docs') { if (Test-Path "$root\db\template\$n.bak") { $r += "-resource:$root\db\template\$n.bak,db/$n.bak" } }
 # version + update source: 1.1.0 and no repo on this PC (never updates); the GitHub build sets PMS_VERSION=1.1.<run> and PMS_REPO=owner/name
 $ver = if ($env:PMS_VERSION) { $env:PMS_VERSION } else { '1.1.0' }
 $info = "$work\build_info.cs"

@@ -234,6 +234,22 @@ static class Db
         }
     }
 
+    /* first start on a new server: the empty starter databases built into the exe (db\template, made by db\make_template.sql).
+       false when this build carries none (GitHub builds: backups are never committed) */
+    public static bool CreateEmpty()
+    {
+        foreach (string n in Bases) if (U.Raw("db/" + n + ".bak") == null) return false;
+        string dir = Path.Combine(U.DataDir, "starter");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (string n in Bases) File.WriteAllBytes(Path.Combine(dir, n + ".bak"), U.Raw("db/" + n + ".bak"));
+            Restore(dir);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+        return true;
+    }
+
     /* the hand-over folder: this app + a backup of the databases */
     public static string Package(string where)
     {

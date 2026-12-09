@@ -21,6 +21,16 @@ static class SelfTest
         Child mon = null; Process imp = null;
         try
         {
+            if (args.Length > 3 && args[3] == "first" && Db.Suffix.Length > 0)      // first start on a server with no database: the built-in starter
+            {
+                Check(Db.Find() == "nodb", "no database yet under the test names");
+                Check(Db.CreateEmpty(), "this build carries the starter databases");
+                Check(Db.Find() == "ok", "created: " + Db.Main_ + " on " + Db.Server);
+                Check(!Acct.Any(), "no account in it: the first-account screen comes next");
+                Check(Convert.ToInt32(Db.Q("SELECT COUNT(*) FROM fact.ActivityPlanCurve", null).Tables[0].Rows[0][0]) == 0, "no progress rows in it");
+                Check(Convert.ToInt32(Db.Q("SELECT COUNT(*) FROM sitemon.App", null).Tables[0].Rows[0][0]) == 2, "reference rows came with it");
+                return fails;
+            }
             if (Db.Suffix.Length > 0)      // restore of a hand-over folder under other database names
             {
                 Check(Db.Find() == "nodb", "no database yet under the test names");

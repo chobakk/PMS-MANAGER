@@ -239,6 +239,11 @@ class MainForm : Form
     {
         if (Acct.In) { Home(); return; }
         string st = Db.Find();
+        if (st == "nodb")      // first start on this server: make the empty database, then the first-account screen
+        {
+            Js("setup", "\"state\":\"creating\",\"server\":" + Json.Str(Db.Server));
+            if (Db.CreateEmpty()) st = Db.Find();
+        }
         if (st != "ok") { Js("setup", "\"state\":" + Json.Str(st) + ",\"server\":" + Json.Str(Db.Server)); return; }
         if (!Acct.Any()) { Js("first", ""); return; }
         string[] rem = Acct.RememberLoad();

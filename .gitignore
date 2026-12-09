@@ -18,3 +18,4 @@ conn*.json
 server.txt
 .env
 for_soleh/
+db/template/

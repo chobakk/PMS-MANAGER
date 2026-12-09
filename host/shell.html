@@ -125,8 +125,9 @@ function hostMsg(m){
   switch(m.t){
    case 'login': $('u').value=m.u||'';$('p').value=m.p||'';$('rem').checked=!!m.u;$('srv').textContent='Database: '+m.server;show('login');if(m.auto)go('login');else($('u').value?$('p'):$('u')).focus();break;
    case 'first': show('first');$('fu').focus();break;
-   case 'setup': show('setup');$('rbtn').disabled=m.state!=='nodb';
-     $('stxt').textContent=m.state==='nodb'?'SQL Server '+m.server+' is running but has no PMS MANAGER database yet. Restore it from the files that came with the app (folder "database").'
+   case 'setup': show('setup');$('rbtn').disabled=m.state!=='nodb';document.querySelectorAll('#setup .btn').forEach(b=>b.style.display=m.state==='creating'?'none':'');
+     $('stxt').textContent=m.state==='creating'?'First start: creating the PMS MANAGER database on SQL Server '+m.server+' ... This takes a few seconds.'
+       :m.state==='nodb'?'SQL Server '+m.server+' is running but has no PMS MANAGER database yet. Restore it from the files that came with the app (folder "database").'
        :'No SQL Server was found on this PC. Install SQL Server 2025 Express (instance name SQLEXPRESS), then press "Check again".';break;
    case 'home': $('nm').textContent=m.name;show('home');break;
    case 'fail': if($('wait').classList.contains('on'))document.querySelector('#wait .sub').textContent=m.msg;else err(m.msg);break;
