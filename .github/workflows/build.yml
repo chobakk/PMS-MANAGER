@@ -1,4 +1,4 @@
-# Every push to main: build PMS MANAGER.exe on Windows and publish it as release v1.1.<run number>.
+# Every push to main: build PMS MANAGER.exe on Windows and publish it as release v1.2.<run number> (1.2: above the hand-delivered local build 1.1.50).
 # The app checks the latest release when it starts and offers the update (host\Update.cs).
 name: build
 on:
@@ -20,7 +20,7 @@ jobs:
       - name: Build
         shell: powershell
         env:
-          PMS_VERSION: 1.1.${{ github.run_number }}
+          PMS_VERSION: 1.2.${{ github.run_number }}
           PMS_REPO: ${{ github.repository }}
           PMS_WORK: ${{ runner.temp }}\pms
         run: |
@@ -36,7 +36,7 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: PMS MANAGER 1.1.${{ github.run_number }}
+          tag_name: v1.2.${{ github.run_number }}
+          name: PMS MANAGER 1.2.${{ github.run_number }}
           body: Built from ${{ github.sha }}. Open PMS MANAGER and it offers this update by itself.
           files: dist/PMS MANAGER.exe
