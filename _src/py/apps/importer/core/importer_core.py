@@ -968,13 +968,14 @@ class App(EmbedRoot):
         tk.Label(top, textvariable=self.v_hello2, font=('Segoe UI', 9), fg='#777', bg=top.cget('bg')).pack(side='left', pady=(16, 6))
         ttk.Button(top, text='↻ Refresh', command=self.refresh_home).pack(side='right', padx=12)
         grid = tk.Frame(f, bg=top.cget('bg'))
-        grid.pack(fill='both', expand=True, padx=8, pady=4)
+        grid.pack(fill='x', anchor='n', padx=8, pady=4)
+        tk.Frame(f, bg=top.cget('bg')).pack(fill='both', expand=True)      # the free space goes below the cards
         self.home_bg = top.cget('bg')
         self.cards = {}
         spec = [('db', '🗄', 'Database', 0, 0, lambda: self.nb.select(self.tab_db)),
                 ('daily', '📅', 'Daily PMS', 0, 1, lambda: self.nb.select(self.tab_prog)),
                 ('auto', '⚙', 'Loading', 0, 2, lambda: self.nb.select(self.tab_imp)),
-                ('check', '✔', 'Last quick check', 1, 1, lambda: self.nb.select(self.tab_db))]
+                ('check', '✔', 'Last quick check', 0, 3, lambda: self.nb.select(self.tab_db))]
         for key, icon, title, r, c, cmd in spec:
             border = tk.Frame(grid, bg=LINE)
             border.grid(row=r, column=c, sticky='nsew', padx=6, pady=6)
@@ -1017,10 +1018,8 @@ class App(EmbedRoot):
                 w.bind('<Leave>', leave)
                 w.bind('<Button-1>', lambda e, cmd=cmd: cmd())
             tip(card, f'Click to open: {title}')
-        for c in range(3):
+        for c in range(4):
             grid.columnconfigure(c, weight=1, uniform='c')
-        for r in range(3):
-            grid.rowconfigure(r, weight=1)
         act = tk.Frame(f, bg=self.home_bg)
         act.pack(fill='x', padx=12, pady=(4, 6))
         tk.Label(act, text='What do you want to do?', font=('Segoe UI', 9, 'bold'), fg='#777', bg=self.home_bg).pack(anchor='w', padx=2, pady=(0, 4))

@@ -188,6 +188,8 @@ patch(os.path.join(W, 'smart.js'), "Promise.all([searchIndex(), apiRows('momdocs
 patch(os.path.join(W, 'smart.js'), "Searches activities, contractors' sheets, tags (concrete, piling, steel), MOM &amp; letters, actions, job titles, machines and pages.",
       'Searches activities, tags (concrete, piling, steel), job titles, machines and pages.')
 # Reports page (PDF / Excel of progress, daily activities, manpower & machinery, PMS items) and a plain note when no daily file is loaded yet
+patch(os.path.join(MON, 'Server.cs'), '    public static string Database = "PPC_Progress";',
+      '    public static string Database = Environment.GetEnvironmentVariable("PPC_DB") ?? "PPC_Progress";      // the window passes its database (PPC_Soleh, or PPC_Soleh_Demo for the demo)')
 patch(os.path.join(MON, 'Server.cs'), '        b.ConnectTimeout = timeout;\n',
       '        b.ConnectTimeout = Math.Max(timeout, 60);      // the first sign-in of a new program can take 20-50 s on a busy PC (secure handshake); 15 s gave "Cannot reach"\n')
 patch(os.path.join(CORE, 'ppc', 'db.py'), 'def conn_string(c, timeout=20):', 'def conn_string(c, timeout=60):      # PMS MANAGER: a busy PC can take 20-50 s for the first sign-in')
@@ -224,6 +226,11 @@ patch(os.path.join(CORE, 'ppc', 'phase.py'), r"""PHASES = {
 }""")
 patch(IC, "f'ODCC - Planning & Project Control, {phase.INFO[\"label\"]}'", "'Soleh Iran'")
 patch(IC, "                ('new', '\U0001f4e5', 'Waiting on Z:', 1, 0, self.home_load_new),\n", '')
+# home: the 4 cards left in one row, as tall as their text (no empty slot, no stretched rows)
+patch(IC, "'Last quick check', 1, 1,", "'Last quick check', 0, 3,")
+patch(IC, "        for c in range(3):\n            grid.columnconfigure(c, weight=1, uniform='c')\n        for r in range(3):\n            grid.rowconfigure(r, weight=1)\n",
+      "        for c in range(4):\n            grid.columnconfigure(c, weight=1, uniform='c')\n")
+patch(IC, "grid.pack(fill='both', expand=True, padx=8, pady=4)\n        self.home_bg", "grid.pack(fill='x', anchor='n', padx=8, pady=4)\n        tk.Frame(f, bg=top.cget('bg')).pack(fill='both', expand=True)      # the free space goes below the cards\n        self.home_bg")
 # one database for everything: no phase selector, no phase menu, no saved phase
 patch(IC, "        if str(_s.get('phase', '2')) in ('1', '2'):", "        if str(_s.get('phase', '2')) == '2':")
 patch(IC, """        ph = tk.Frame(head, bg=PHASE_COLOR[phase.PHASE])

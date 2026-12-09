@@ -357,7 +357,7 @@ static class Json
 static class Db
 {
     public static string Server = Environment.GetEnvironmentVariable("PMS_SERVER") ?? @".\SQLEXPRESS";
-    public static string Database = "PPC_Soleh";
+    public static string Database = Environment.GetEnvironmentVariable("PPC_DB") ?? "PPC_Soleh";      // the window passes its database (PPC_Soleh, or PPC_Soleh_Demo for the demo)
     public static string Auth = "windows", User = "", Pw = "";
     public static string LastError = "";
     public static string[] Alternates = { };
