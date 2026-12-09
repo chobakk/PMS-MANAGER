@@ -79,7 +79,7 @@ def save_conn(c, path=None):
 
 
 def conn_string(c, timeout=60):      # PMS MANAGER: a busy PC can take 20-50 s for the first sign-in
-    s = (f"Data Source={c.get('server') or r'.\DATABASE_POWERBI'};Initial Catalog={c.get('database') or 'PPC_Soleh'};"
+    s = (f"Data Source={c.get('server') or r'DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE'};Initial Catalog={c.get('database') or 'PPC_Soleh'};"
          f"Encrypt=True;TrustServerCertificate=True;Connect Timeout={int(timeout)};Application Name=PMS MANAGER Importer;")
     if (c.get('auth') or 'windows') == 'sql':
         pw = unscramble(c.get('pw', '')).replace('"', '""')
@@ -88,7 +88,7 @@ def conn_string(c, timeout=60):      # PMS MANAGER: a busy PC can take 20-50 s f
 
 
 CONN = load_conn()
-SERVER = os.environ.get('PPC_SERVER') or (CONN or {}).get('server') or r'.\DATABASE_POWERBI'
+SERVER = os.environ.get('PPC_SERVER') or (CONN or {}).get('server') or r'DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE'
 DATABASE = os.environ.get('PPC_DB') or (CONN or {}).get('database') or 'PPC_Soleh'
 # Phase 1 (PPC_PHASE=1) always has its own database - never PPC_Soleh (see ppc\phase.py)
 from . import phase as _phase  # noqa: E402

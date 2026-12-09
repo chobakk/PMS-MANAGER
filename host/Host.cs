@@ -110,6 +110,7 @@ static class Db
     public static string Main_ { get { return "PPC_Soleh" + Suffix; } }
     public static readonly string[] Bases = { "PPC_Soleh", "PPC_Soleh_Docs" };
     public static string Server;
+    public const string DefaultServer = @"DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE";
     static string ServerFile { get { return Path.Combine(U.DataDir, "server.txt"); } }
 
     static string ConnStr(string server, string db, int timeout)
@@ -124,14 +125,15 @@ static class Db
     public static string Find()
     {
         List<string> list = new List<string>();
-        string env = Environment.GetEnvironmentVariable("PMS_SERVER");
+        string env = Environment.GetEnvironmentVariable("PMS_SERVER");      // tests only
         if (env != null) list.Add(env);
-        try { list.Add(File.ReadAllText(ServerFile).Trim()); } catch { }
-        int known = list.Count;        // the servers named by the variable or remembered from last time
-        // the default: Soleh Iran's SQL Server (DESKTOP-F1N473V, instance DATABASE_SOLE, fixed port 1433) by name, then by address, then local instances
-        string[] soleh = { @"DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE", "172.17.85.61,1433" };
+        list.Add(DefaultServer);      // THE default: Soleh Iran's SQL Server, always tried first
+        try { list.Add(File.ReadAllText(ServerFile).Trim()); } catch { }      // remembered from last time
+        int known = list.Count;
+        string[] soleh = { "172.17.85.61,1433" };      // the same server by address (fixed port 1433), if the name does not resolve
         list.AddRange(soleh);
         list.AddRange(new string[] { @".\DATABASE_SOLE", @".\SQLEXPRESS", ".", @".\DATABASE_POWERBI" });
+        for (int k = list.Count - 1; k > 0; k--) if (list.IndexOf(list[k]) < k) { list.RemoveAt(k); if (k < known) known--; }      // each server once
         string first = null;
         for (int i = 0; i < list.Count; i++)
         {

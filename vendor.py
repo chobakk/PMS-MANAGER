@@ -192,6 +192,8 @@ patch(os.path.join(MON, 'Server.cs'), '        b.ConnectTimeout = timeout;\n',
       '        b.ConnectTimeout = Math.Max(timeout, 60);      // the first sign-in of a new program can take 20-50 s on a busy PC (secure handshake); 15 s gave "Cannot reach"\n')
 patch(os.path.join(CORE, 'ppc', 'db.py'), 'def conn_string(c, timeout=20):', 'def conn_string(c, timeout=60):      # PMS MANAGER: a busy PC can take 20-50 s for the first sign-in')
 shutil.copy2(os.path.join(ROOT, 'vendor_src', 'reports.js'), os.path.join(W, 'reports.js'))
+# Importer: with no conn.json the default server is Soleh's DATABASE_SOLE too (the window always writes conn.json; this is the fallback)
+patch(os.path.join(CORE, 'ppc', 'db.py'), r"r'PPC-DAVOODI\DATABASE_POWERBI'", r"r'DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE'", count=2)
 # Importer: Soleh Iran's own daily report "Daily Report(1405.09.16)-(07-12-2026).xlsb" loads as a daily PMS (vendor_src\soleh_daily.py)
 shutil.copy2(os.path.join(ROOT, 'vendor_src', 'soleh_daily.py'), os.path.join(CORE, 'ppc', 'soleh_daily.py'))
 patch(os.path.join(CORE, 'ppc', 'parsers.py'), "    if n.startswith('csm-dr-p2'):",

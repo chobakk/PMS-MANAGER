@@ -9,10 +9,10 @@ three rebuilds, including the Desktop copy, were not touched by Symantec. That i
 resources is one plausible trigger among several (also: brand-new, never-seen binaries get the heaviest ML scrutiny; see
 `Symantec-request.md`). The IT/certificate request is still worth sending, especially before Soleh's own PC sees this file.
 
-## Database server (default since 1.1.2)
-The app looks for the PPC_Soleh database in this order and remembers the one that holds it (`%LOCALAPPDATA%\PMS MANAGER\server.txt`):
-the remembered server, then Soleh's SQL Server `DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE`, the same by address `172.17.85.61,1433`, then the
-local instances `.\DATABASE_SOLE`, `.\SQLEXPRESS`, `.`, `.\DATABASE_POWERBI`. Windows login only: on another PC the Windows user needs
+## Database server
+The default is Soleh's SQL Server **`DESKTOP-F1N473V.SIA.Local\DATABASE_SOLE`** (`Db.DefaultServer` in host\Host.cs; also the Importer's
+fallback in ppc\db.py through vendor.py). The app tries it first, every start, then the server remembered from last time
+(`%LOCALAPPDATA%\PMS MANAGER\server.txt`), the same server by address `172.17.85.61,1433`, then the local instances `.\DATABASE_SOLE`, `.\SQLEXPRESS`, `.`, `.\DATABASE_POWERBI`. Windows login only: on another PC the Windows user needs
 a login on DATABASE_SOLE. From the ARUP site the SIA network blocks 172.17.85.61 (network IT must allow TCP 1433 / UDP 1434).
 
 ## Build and updates (GitHub)
