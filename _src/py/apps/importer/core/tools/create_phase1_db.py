@@ -47,8 +47,8 @@ def main():
     src = open(os.path.join(SQL, '01_create_database.sql'), encoding='utf-8-sig').read()
     one = re.sub(r'\bPPC_Soleh\b', P1, src).replace('ARUP Phase 2-2 progress database', 'ARUP Phase 1 progress database')
     assert 'PPC_Soleh ' not in one and "'PPC_Soleh'" not in one
-    # files on D:\CLAUDE\SQLData (workspace rule; C: is nearly full) - the server default would be C:\Program Files
-    data = r'D:\CLAUDE\SQLData'
+    # files in PPC_SQLDATA - the server default would be the system drive
+    data = os.environ.get('PPC_SQLDATA') or sys.exit('set PPC_SQLDATA to the folder for the database files')
     os.makedirs(data, exist_ok=True)
     one = one.replace(f'CREATE DATABASE {P1} COLLATE',
                       f"CREATE DATABASE {P1} ON (NAME = N'{P1}', FILENAME = N'{data}\\{P1}.mdf') "

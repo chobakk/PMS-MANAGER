@@ -5,7 +5,7 @@ using Autodesk.Navisworks.Api.Automation;
 
 static class NwdRun
 {
-    const string NavDir = @"C:\Program Files\Autodesk\Navisworks Manage 2026";
+    static readonly string NavDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Autodesk\Navisworks Manage 2026");
     static int Main(string[] a)
     {
         // usage: NwdRun <nwd> <plugin.dll> <out.tsv> <explore|full>

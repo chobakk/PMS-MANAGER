@@ -14,7 +14,7 @@ import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-TMPDIR = r'D:\CLAUDE\_tmp' if os.path.isdir(r'D:\CLAUDE') else os.path.join(HERE, 'loads', 'tmp')
+TMPDIR = os.path.join(os.environ.get('PPC_DATA') or os.path.join(HERE, 'loads'), 'tmp')
 os.makedirs(TMPDIR, exist_ok=True)
 os.environ['TMP'] = os.environ['TEMP'] = TMPDIR          # never C:
 from ppc import docindex as DI  # noqa: E402

@@ -247,6 +247,8 @@ def missing_files(days, progress=lambda m: None):
     except Exception:
         from . import folders
         root = folders.get('daily')
+    if not root:
+        raise OSError(folders.missing('daily'))
     if not os.path.isdir(root):
         raise OSError(f'not reachable: {root}')
     out = []

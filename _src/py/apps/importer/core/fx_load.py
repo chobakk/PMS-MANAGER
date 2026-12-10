@@ -1,5 +1,5 @@
 # Daily yuan rate (rial per 1 CNY, free market) from tgju.org into PPC_Soleh, table fx.Rate (sql\07_fx.sql).
-# Standard library only.  Run from D:\CLAUDE\PPC-SQL:
+# Standard library only.  Run from the Importer source folder:
 #   python -I fx_load.py              # daily: newest 60 trading days (fills gaps after missed runs)
 #   python -I fx_load.py --full       # whole history (2014 on, ~3,200 days)
 #   python -I fx_load.py --dry-run    # read and check, write nothing

@@ -35,6 +35,9 @@ def log(msg):
 def month_dirs(today):
     """folders like '2026\\11) Nov' for this and last month (names vary: '01)Jan', '12 ) Dec', '06) June')"""
     out = []
+    if not ROOT:
+        log(folders.missing('daily'))
+        return out
     for d in (today, today.replace(day=1) - dt.timedelta(days=1)):
         ydir = os.path.join(ROOT, str(d.year))
         if not os.path.isdir(ydir):
@@ -65,6 +68,8 @@ WEEKLY_FOLDERS = 2          # the newest N "Weekly Meeting yyyy.mm.dd ..." folde
 
 
 def weekly_folders():
+    if not WEEKLY_ROOT:
+        log(folders.missing('weekly'))
     if not os.path.isdir(WEEKLY_ROOT):
         return []
     ds = [os.path.join(WEEKLY_ROOT, n) for n in os.listdir(WEEKLY_ROOT)
@@ -211,7 +216,7 @@ def main():
             todo.append(f)
         if waiting:
             log('waiting (open in Excel or just saved): ' + ', '.join(waiting))
-        env = dict(os.environ, TEMP=r'D:\CLAUDE\_tmp', TMP=r'D:\CLAUDE\_tmp')
+        env = dict(os.environ)
         rc = 0
         if not todo:
             log('nothing new')

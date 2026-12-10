@@ -1,7 +1,7 @@
 """Which project phase this process works on (added 2026-11-12).
 
     Phase 2  (default) = ARUP Phase 2-2   -> database PPC_Soleh      (everything as before)
-    Phase 1            = Phase 1 / "Phase 2.1" files on Z:\\PPC\\Global\\1-Office\\1-Phase 2.1  -> database PPC_Soleh_P1
+    Phase 1            = Phase 1 / "Phase 2.1" files  -> database PPC_Soleh_P1
 
 The phase is chosen by the environment variable PPC_PHASE ('1' or '2'), set BEFORE ppc.db is imported
 (the importer app sets it from its settings at start-up; the command line: `set PPC_PHASE=1` then load.py).

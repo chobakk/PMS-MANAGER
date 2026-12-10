@@ -250,7 +250,7 @@ namespace NwdTools
 
         public override int Execute(params string[] p)
         {
-            string outp = p.Length > 0 ? p[0] : @"D:\CLAUDE\_tmp\nwd\items.tsv";
+            string outp = p.Length > 0 ? p[0] : System.IO.Path.Combine(System.IO.Path.GetTempPath(), @"nwd\items.tsv");
             if (p.Length > 2 && (p[1] == "mesh" || p[1] == "meshx" || p[1] == "meshextra")) Only = new HashSet<string>(p[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
             if (p.Length > 1 && (p[1] == "mesh" || p[1] == "meshx")) return Mesh(Autodesk.Navisworks.Api.Application.ActiveDocument, outp, p[1] == "meshx");
             if (p.Length > 1 && p[1] == "meshextra") return MeshExtra(Autodesk.Navisworks.Api.Application.ActiveDocument, outp);

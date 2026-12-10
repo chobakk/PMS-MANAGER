@@ -28,14 +28,8 @@ def pack_logins(logins):
 
 
 def logins():
-    """app key -> {database, user, password}. Frozen exe: from conn.dat; dev: conn.dat if built, else the apps' CONNECTION.txt"""
+    """app key -> {database, user, password}. Frozen exe: from conn.dat; dev without conn.dat: none"""
     p = os.path.join(BASE, 'univ', 'conn.dat')
     if os.path.exists(p):
         return json.loads(_xor(base64.b64decode(open(p, 'rb').read())))
-    out = {}
-    for key, folder in (('monitor', 'PPC-Viewer'), ('pmsdesk', 'PMS-Desk'), ('manager', 'Access-Manager')):
-        f = os.path.join(r'D:\CLAUDE', folder, 'CONNECTION.txt')
-        if os.path.exists(f):
-            kv = dict(l.strip().split('=', 1) for l in open(f, encoding='utf-8-sig') if '=' in l)
-            out[key] = {'database': kv.get('database', 'PPC_Soleh'), 'user': kv['user'], 'password': kv['password']}
-    return out
+    return {}

@@ -32,6 +32,8 @@ EXT = ('.xlsx', '.xlsm', '.xlsb', '.xls')
 
 
 def week_folders(all_weeks):
+    if not WEEKLY_ROOT:
+        print(folders.missing('weekly'), flush=True)
     if not os.path.isdir(WEEKLY_ROOT):
         return []
     out = []

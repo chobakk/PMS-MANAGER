@@ -2,7 +2,7 @@
 # sql\06_cost.sql. This script's table layout no longer matches the database. Kept only because files are not deleted.
 # Load the cost workbook "AC - Monthly.xlsx" into PPC_Soleh, schema cost (see sql\06_cost.sql).
 # Standard library only. Uses its own tables (no stg.*), one transaction per file.
-#   python -I cost_load.py "Z:\...\Data\AC - Monthly.xlsx" [--dry-run]
+#   python -I cost_load.py "<folder>\AC - Monthly.xlsx" [--dry-run]
 # Loading the same file content again (same SHA1) replaces that snapshot; a changed file adds a new snapshot, and the
 # rpt.Cost* views always show the newest one.
 import hashlib, os, shutil, subprocess, sys, tempfile, datetime

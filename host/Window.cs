@@ -312,7 +312,7 @@ class MainForm : Form
     {
         using (FolderBrowserDialog d = new FolderBrowserDialog())
         {
-            d.Description = @"Folder for the database files, on a drive with free space (e.g. D:\CLAUDE\PMS MANAGER database). It must be on the SQL Server PC.";
+            d.Description = @"Folder for the database files, on a drive with free space (for example a new folder on a drive with free space). It must be on the SQL Server PC.";
             if (d.ShowDialog(this) != DialogResult.OK) return;
             string where = d.SelectedPath;
             if (MessageBox.Show(this, "Move all PMS MANAGER databases (" + string.Join(", ", Db.Bases) + ") into\n" + where + "\n\nThe Importer and Site Monitor close, and nobody can use the database until it is done (minutes for a big database). A full backup is made first; if anything fails the database goes back to where it was.\n\nMove now?",

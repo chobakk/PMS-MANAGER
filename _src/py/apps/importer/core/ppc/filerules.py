@@ -7,7 +7,7 @@ Columns:  Match    regular expression on the file name (case ignored), the first
           Header   header row(s), as in generic_rules.json ('9', '9+10', 'Sheet=9+10; *=4'); empty = found automatically
           Sheets   sheet names separated by ';'; empty = all visible sheets
           Generic  1 = always the table reader, even when the main loader knows the name (layouts the loader cannot read)
-Survey of Z:\\Subcontractor\\PPC\\Solehiran, 2026-12-09: daily reports (.xlsx/.xlsb), SOI weekly and the P6 .xer files keep the
+Survey of the Solehiran contractor share, 2026-12-09: daily reports (.xlsx/.xlsb), SOI weekly and the P6 .xer files keep the
 main loader; PDFs, drawings and PowerPoint go to the document library / document text as before."""
 import re
 from . import db

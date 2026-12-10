@@ -747,7 +747,7 @@ class ReportsPanel(Panel):
 
 def report(app, kind='html'):
     if kind == 'html':
-        p = os.path.join(os.environ.get('TMP') or r'D:\CLAUDE\_tmp', f'PPC report {dt.date.today()}.html')
+        p = os.path.join(os.environ.get('TMP') or __import__('tempfile').gettempdir(), f'PPC report {dt.date.today()}.html')
         toast(app, 'Making the report ...', ms=2500)
         bg(app, lambda: I.report_html(p), lambda r: messagebox.showerror('Report', str(r)[:400]) if isinstance(r, Exception) else os.startfile(r))
     else:

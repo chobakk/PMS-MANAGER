@@ -6,7 +6,7 @@ Two databases on the same server:
                                 reports, presentations, planning, contracts ... everything under 1-Office\\2-Phase 2.2
                                 except the contractors' scanned daily reports
   PPC_Soleh_Docs (separate)    doc.Files / doc.Sheet / doc.Text / doc.Link   the contractors' own daily files:
-                                Z:\\Subcontractor (their Excel + PDF) and 4-Reporting\\2-Scan Daily Report (PDF)
+                                the contractor folder (their Excel + PDF) and the scanned daily reports folder (PDF); all set in File > Folders
                                 -> never mixed into the main database
 
 doc.Files   one row per file: Category, SubCategory, Party (contractor / company), Unit, Topic (HeavyLift, Remain,
@@ -30,14 +30,19 @@ CNT_DB = 'PPC_Soleh_Docs'
 OFFICE = folders.get('office')          # all roots: Importer > Folders ... (ppc/folders.py)
 SCAN_DAILY = folders.get('scans')
 SUBCON = folders.get('contractor')
-MAIN_ROOTS = [OFFICE]
-CNT_ROOTS = [SUBCON, SCAN_DAILY]
+MAIN_ROOTS = [r for r in (OFFICE,) if r]          # a root that is not set is not read
+CNT_ROOTS = [r for r in (SUBCON, SCAN_DAILY) if r]
+
+
+def _under(p, root):
+    """p is root or inside it; an unset root ('') matches nothing"""
+    return bool(root) and p.lower().startswith(root.lower())
 SKIP_DIRS = {'20-Public Old', '6-Picture', '23-Learning', '22-BI'}
 SKIP_EXT = {'.db', '.tmp', '.lnk', '.ini', ''}
 EXCEL = ('.xlsx', '.xlsm', '.xlsb')
 WORDPPT = ('.docx', '.pptx', '.doc')       # .doc = old Word: converted through the installed Word first
 NCOL, MAXROWS, MAXSHEETS, MAXMB = 40, 5000, 40, 150
-TMP_ROOT = os.environ.get('TMP') or r'D:\CLAUDE\_tmp'
+TMP_ROOT = os.environ.get('TMP') or tempfile.gettempdir()
 
 # ------------------------------------------------------------------ schema
 SCHEMA = """
@@ -351,10 +356,10 @@ _CNT_NAME = re.compile(r'sek-|sekaf|farj|exgtg|exir|\bexr|msa-|igc|\barp\b|\bici
 def route(path):
     """'cnt' = a contractor's own file (separate database PPC_Soleh_Docs), 'main' = everything else"""
     low = path.lower()
-    if low.startswith(SUBCON.lower()) or low.startswith(SCAN_DAILY.lower()):
+    if _under(low, SUBCON) or _under(low, SCAN_DAILY):
         return 'cnt'
     name = os.path.basename(path)
-    if low.startswith(OUR_DAILY.lower()) or re.search(r'daily|\bdr\b|-dr-', name, re.I):
+    if _under(low, OUR_DAILY) or re.search(r'daily|\bdr\b|-dr-', name, re.I):
         from .parsers import detect
         if detect(name) or re.match(r'\s*(odcc|csm)', name, re.I):
             return 'main'                        # our own daily report (CSM-DR-P2 ..., the 2023 ODCC-DR)
@@ -365,8 +370,8 @@ def route(path):
 
 def classify_cnt(path):
     low = path.lower()
-    scan = low.startswith(SCAN_DAILY.lower())
-    ours = low.startswith(OFFICE.lower()) and not scan
+    scan = _under(low, SCAN_DAILY)
+    ours = _under(low, OFFICE) and not scan
     if ours:                                     # a contractor daily kept in our own daily folder (2023)
         rel = rel_to(path, OFFICE)
         parts = [os.path.basename(path)]
@@ -596,7 +601,7 @@ def scan(database, roots, classify, skip_under=(), content=True, limit=None, log
                 continue
             name = os.path.basename(path)
             info = classify(path)
-            d, src = date_from_path(path, OFFICE if path.lower().startswith(OFFICE.lower()) else SUBCON)
+            d, src = date_from_path(path, OFFICE if _under(path, OFFICE) else SUBCON)
             if not d:
                 d, src = mod.date(), 'modified'          # last resort: the day the file was saved
             if k:
@@ -750,7 +755,7 @@ def run(main=True, cnt=True, content=True, limit=None, log=_log, stop=lambda: Fa
     out = {}
     if cnt:
         log(f'Contractor files -> {CNT_DB} (separate database)')
-        out['cnt'] = scan(CNT_DB, CNT_ROOTS + [OUR_DAILY], classify_cnt, content=content, limit=limit, log=log, stop=stop,
+        out['cnt'] = scan(CNT_DB, CNT_ROOTS + [r for r in (OUR_DAILY,) if r], classify_cnt, content=content, limit=limit, log=log, stop=stop,
                           accept=lambda p: route(p) == 'cnt')
         dates_by_number(CNT_DB, log)
         build_links(CNT_DB, log)
@@ -762,7 +767,7 @@ def run(main=True, cnt=True, content=True, limit=None, log=_log, stop=lambda: Fa
         log(f"  done: {out['cnt']}")
     if main and not stop():
         log(f'Office files -> {MAIN_DB} (doc schema)')
-        out['main'] = scan(MAIN_DB, MAIN_ROOTS, classify_main, skip_under=(SCAN_DAILY,), content=content, limit=limit, log=log,
+        out['main'] = scan(MAIN_DB, MAIN_ROOTS, classify_main, skip_under=tuple(r for r in (SCAN_DAILY,) if r), content=content, limit=limit, log=log,
                            stop=stop, accept=lambda p: route(p) == 'main')
         build_links(MAIN_DB, log)
         log(f"  done: {out['main']}")
@@ -810,7 +815,7 @@ def index_folders(folders, content=True, log=_log, stop=stop_requested):
     """new / changed files of these folders, each file into its own library (contractor files -> PPC_Soleh_Docs)"""
     out = {}
     folders = [os.path.normpath(f) for f in folders]
-    cnt_f = [f for f in folders if any(f.lower().startswith(r.lower()) or r.lower().startswith(f.lower()) for r in CNT_ROOTS + [OUR_DAILY])
+    cnt_f = [f for f in folders if any(f.lower().startswith(r.lower()) or r.lower().startswith(f.lower()) for r in CNT_ROOTS + [r for r in (OUR_DAILY,) if r])
              or route(os.path.join(f, 'x.xlsx')) == 'cnt']
     if cnt_f:
         log(f'Contractor files -> {CNT_DB} (separate database)')
@@ -824,15 +829,15 @@ def index_folders(folders, content=True, log=_log, stop=stop_requested):
         except Exception as e:
             log(f'  contractor tables: {type(e).__name__}: {e}')
         log(f"  done: {out['cnt']}")
-    main_f = [f for f in folders if f.lower().startswith(OFFICE.lower()) or OFFICE.lower().startswith(f.lower())
+    main_f = [f for f in folders if _under(f, OFFICE) or _under(OFFICE, f)
               or not any(f.lower().startswith(r.lower()) for r in CNT_ROOTS)]
     if main_f and not stop():
         log(f'Office files -> {MAIN_DB} (doc schema)')
-        out['main'] = scan(MAIN_DB, main_f, classify_main, skip_under=(SCAN_DAILY,), content=content, log=log, stop=stop,
+        out['main'] = scan(MAIN_DB, main_f, classify_main, skip_under=tuple(r for r in (SCAN_DAILY,) if r), content=content, log=log, stop=stop,
                            mark_missing=False, accept=lambda p: route(p) == 'main')
         build_links(MAIN_DB, log)
         log(f"  done: {out['main']}")
-        if any('2-wpa' in f.lower() or OFFICE.lower().startswith(f.lower()) for f in main_f):
+        if any('2-wpa' in f.lower() or _under(OFFICE, f) for f in main_f):
             from . import invoices
             invoices.load(log=log, database=MAIN_DB)
     return out

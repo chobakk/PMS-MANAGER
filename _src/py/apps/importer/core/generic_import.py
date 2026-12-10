@@ -426,8 +426,7 @@ def import_file(path, dataset=None, sheets=None, header_row=None, dry=False, fil
             pdftable.to_excel(os.path.join(tmp, 'src.pdf'), local, log)
             ext = '.xlsx'
             if not dry:
-                keep = os.path.join(r'D:\CLAUDE\PMS MANAGER Importer' if os.path.isdir(r'D:\CLAUDE')
-                                    else os.environ.get('PPC_DATA') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'loads'),
+                keep = os.path.join(os.environ.get('PPC_DATA') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'loads'),
                                     'Exports', 'PDF to Excel')
                 os.makedirs(keep, exist_ok=True)
                 try:

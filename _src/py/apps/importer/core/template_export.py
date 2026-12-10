@@ -3,7 +3,7 @@ Export from the DATABASE into the project's own file formats (templates) - for o
 (added 2026-11-11 at the user's request: "don't give it from Z:, I want my database to do it, an Excel with the template
 formats, from a time to time or a specific date")
 
-Templates: D:\\CLAUDE\\PMS MANAGER Importer\\Templates  - one file per kind, your own layout (sheets, formats, formulas, macros).
+Templates: <data folder>\\Templates  - one file per kind, your own layout (sheets, formats, formulas, macros).
   If a kind has no template yet, the newest file of that kind that was loaded is copied there ONCE as the template.
   You can replace it with your own blank copy: the name only has to start with the kind (e.g. "Daily PMS template.xlsm").
 Values: always from the database (never from Z:). Written by the Excel installed on this PC (macros off), so the file
@@ -28,7 +28,7 @@ from ppc.parsers import Header, txt  # noqa: E402
 from ppc.dates import from_serial  # noqa: E402
 import app_tools as T  # noqa: E402
 
-BASE = r'D:\CLAUDE\PMS MANAGER Importer' if os.path.isdir(r'D:\CLAUDE') else os.path.join(HERE, 'loads')
+BASE = os.environ.get('PPC_DATA') or os.path.join(HERE, 'loads')
 from ppc import phase as _phase  # noqa: E402
 TEMPLATES = os.path.join(BASE, 'Templates') if not _phase.IS_P1 else os.path.join(BASE, 'Templates', 'Phase 1')
 EXPORTS = os.path.join(BASE, 'Exports')

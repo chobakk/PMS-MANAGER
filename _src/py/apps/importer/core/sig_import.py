@@ -19,7 +19,7 @@ from ppc import db
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PICS = ('.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tif', '.tiff', '.pdf')      # .pdf: page 1 is used
-TMP = r'D:\CLAUDE\_tmp' if os.path.isdir(r'D:\CLAUDE') else os.path.join(HERE, 'loads', 'tmp')
+TMP = os.path.join(os.environ.get('PPC_DATA') or os.path.join(HERE, 'loads'), 'tmp')
 
 
 def norm(s):

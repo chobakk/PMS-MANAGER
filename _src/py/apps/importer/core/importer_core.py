@@ -1,7 +1,7 @@
 """
 PMS MANAGER Importer - desktop app that puts the Excel files into PPC_Soleh (no internet and no Claude needed).
 
-Start: double-click "PMS MANAGER Importer" on the desktop, or  pythonw importer_app.pyw  in D:\\CLAUDE\\PPC-SQL.
+Start: double-click "PMS MANAGER Importer" on the desktop, or run main.py from the source folder.
 
 Known files (daily PMS, weekly EHD/FRJ/SOI DBs, Mobilization, AC - Monthly cost, P6 .xer) go through load.py,
 exactly as the command line does.  Any other Excel file goes through generic_import.py into schema imp.
@@ -69,7 +69,7 @@ import app_tools as T  # noqa: E402
 LOCK = os.path.join(HERE, 'loads', 'daily_load.lock')
 ASSETS = os.path.join(HERE, 'assets')          # app logo: app.ico, icon_*.png, logo_header.png, logo_about.png
 VERSION = '2026-11-11'
-# temp files: D:\CLAUDE\_tmp on the PPC PC (workspace rule), else loads/tmp next to the app (portable copy)
+# temp files: tmp in the per-PC data folder (PPC_DATA)
 TMPDIR = os.path.join(os.environ.get('PPC_DATA') or os.path.join(HERE, 'loads'), 'tmp')      # universal build: per-PC data folder
 PY = sys.executable.replace('pythonw.exe', 'python.exe')
 NOWIN = 0x08000000 if os.name == 'nt' else 0
@@ -412,7 +412,7 @@ class LibJob(Job):
             return "Contractors' daily Excels already in the library -> real tables (cnt.Progress, Manpower, Machinery, Narrative)"
         if low.startswith('ocr:'):
             return 'Text of scanned PDFs (Windows OCR, offline; first 3 pages each) -> search inside PDFs'
-        if low.startswith(folders.get('contractor').lower()) or low.startswith(folders.get('scans').lower()):
+        if any(r and low.startswith(r.lower()) for r in (folders.get('contractor'), folders.get('scans'))):
             return "Contractors' files -> contractor library (separate database PPC_Soleh_Docs)"
         return 'Document library (new / changed files) -> MOM, letters, invoices, weekly ...; contractor files -> PPC_Soleh_Docs'
 
@@ -2435,11 +2435,11 @@ class App(EmbedRoot):
             self.settings['last_folder'] = d
             d = os.path.normpath(d)
             low = d.lower()
-            only_docs = any(low.startswith(f.lower()) for i, (lab, f) in enumerate(doc_folders()[:5]) if i != 2)   # MOM, WPA, contractors
+            only_docs = any(f and low.startswith(f.lower()) for i, (lab, f) in enumerate(doc_folders()[:5]) if i != 2)   # MOM, WPA, contractors
             if not only_docs:          # PMS / weekly / 6M / cost ... files as tables
                 self.add_paths(self.scan_folder(d))
             if only_docs or self.has_docs(d):      # documents of the folder -> the library (one row, new / changed files only)
-                lab = next((lab for lab, f in doc_folders()[:5] if low.startswith(f.lower())), '')
+                lab = next((lab for lab, f in doc_folders()[:5] if f and low.startswith(f.lower())), '')
                 self.add_lib(d, os.path.basename(d) + (f' ({lab})' if lab else ''))
 
     def has_docs(self, d):
@@ -3549,13 +3549,13 @@ class FoldersDialog(tk.Toplevel):
         self.title('Folders')
         self.transient(app)
         ttk.Label(self, text='Where this PC finds each kind of file. Any drive or folder works; '
-                             'leave a box empty to use the default.', wraplength=640).pack(anchor='w', padx=12, pady=(12, 8))
+                             'a box left empty means that kind of file is not read.', wraplength=640).pack(anchor='w', padx=12, pady=(12, 8))
         g = ttk.Frame(self)
         g.pack(fill='x', padx=12)
         g.columnconfigure(1, weight=1)
         cur = folders.load()
         self.v = {}
-        for i, (k, label, _) in enumerate(folders.ROLES):
+        for i, (k, label) in enumerate(folders.ROLES):
             ttk.Label(g, text=label, wraplength=260).grid(row=i, column=0, sticky='w', pady=3)
             self.v[k] = tk.StringVar(value=cur[k])
             ttk.Entry(g, textvariable=self.v[k], width=60).grid(row=i, column=1, sticky='we', padx=6, pady=3)
@@ -3810,7 +3810,7 @@ class SummaryDialog(tk.Toplevel):
 
 
 class BackupDialog(tk.Toplevel):
-    """one-click full backup of the database to D:\\CLAUDE\\Backups"""
+    """one-click full backup of the database (app_tools.BACKUP_DIR)"""
     def __init__(self, app):
         super().__init__(app)
         self.app = app

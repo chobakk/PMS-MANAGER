@@ -181,7 +181,7 @@ static class Db
     /* backups travel through a Public folder: the SQL Server service can read and write there, a person's Desktop it usually cannot */
     static string Transfer()
     {
-        string d = Path.Combine(Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public", @"PMS MANAGER\transfer");
+        string d = Path.Combine(Environment.GetEnvironmentVariable("PUBLIC") ?? Path.GetTempPath(), @"PMS MANAGER\transfer");
         Directory.CreateDirectory(d);
         return d;
     }

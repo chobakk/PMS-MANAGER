@@ -9,13 +9,13 @@
     4. tools\\model3d.ps1 stores them in sitemon.Model3D / sitemon.Blob; the Site Monitor downloads a unit the first time it is opened.
 
 run(nwd, say) is called by the importer (navis_ui.py); `python build_model3d.py <file.nwd>` does the same from a console.
-Needs Navisworks Manage 2026 (C:\\Program Files\\Autodesk\\Navisworks Manage 2026) - about 1.5 hours for a 500 MB model.
+Needs Navisworks Manage 2026 (Program Files\\Autodesk\\Navisworks Manage 2026) - about 1.5 hours for a 500 MB model.
 """
 import glob, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NAV = r'C:\Program Files\Autodesk\Navisworks Manage 2026'
-CSC = r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+NAV = os.path.join(os.environ.get('ProgramFiles', ''), 'Autodesk', 'Navisworks Manage 2026')
+CSC = os.path.join(os.environ.get('WINDIR', ''), 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 

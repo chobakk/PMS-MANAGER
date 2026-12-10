@@ -3,7 +3,7 @@ Load PPC Excel files into SQL Server (PPC_Soleh).
 
     python load.py <file or folder> [more files/folders ...]
     python load.py --dates                         (re)build dim.Date once
-    python load.py "Z:\\...\\11) Nov" --recurse     every matching file under a folder (history back-fill)
+    python load.py "<folder>\\11) Nov" --recurse     every matching file under a folder (history back-fill)
     python load.py file.xlsm --dry-run             parse only, show what would load
 
 File type is recognised from the name:

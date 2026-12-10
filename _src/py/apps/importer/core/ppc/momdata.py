@@ -487,8 +487,8 @@ OCR_EXTS = ('.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp')
 
 def _tesseract():
     """(exe, 'fas+eng') when Tesseract with Persian is installed, else None"""
-    cands = [shutil.which('tesseract'), r'C:\Program Files\Tesseract-OCR\tesseract.exe', r'C:\Program Files (x86)\Tesseract-OCR\tesseract.exe',
-             r'D:\CLAUDE\tools\tesseract\tesseract.exe', r'D:\Tesseract-OCR\tesseract.exe']
+    cands = [shutil.which('tesseract')] + [os.path.join(os.environ.get(v, ''), 'Tesseract-OCR', 'tesseract.exe')
+                                          for v in ('ProgramFiles', 'ProgramFiles(x86)') if os.environ.get(v)]
     for c in cands:
         if c and os.path.exists(c):
             try:

@@ -32,8 +32,8 @@ FAILURE = os.path.join(LOADS, 'last_failure.json')
 CHECK_FILE = os.path.join(LOADS, 'quick_check.txt')
 TASK = 'PPC - Daily PMS load'
 NOWIN = 0x08000000 if os.name == 'nt' else 0
-# temp files: D:\CLAUDE\_tmp on the PPC PC (workspace rule), else loads/tmp next to the app (portable copy)
-TMPDIR = r'D:\CLAUDE\_tmp' if os.path.isdir(r'D:\CLAUDE') else os.path.join(HERE, 'loads', 'tmp')
+# temp files: tmp in the per-PC data folder (PPC_DATA)
+TMPDIR = os.path.join(os.environ.get('PPC_DATA') or os.path.join(HERE, 'loads'), 'tmp')
 
 
 def _run(cmd, timeout=60):
@@ -242,7 +242,7 @@ def _loaded_names():
     return out
 
 
-P1_DAILY_ROOT = r'Z:\PPC\Global\1-Office\1-Phase 2.1\2-Reporting & Presention\2-Reports\1-Client\3-Daily Reports\CSM'
+P1_DAILY_ROOT = ''      # Phase 1 is not used in PMS MANAGER: nothing is read
 
 
 def _p1_daily_files(months=None):
@@ -836,11 +836,11 @@ def daily_summary(lang='en'):
 
 
 # ================================================================== backup
-BACKUP_DIR = r'D:\CLAUDE\Backups' if os.path.isdir(r'D:\CLAUDE') else os.path.join(HERE, 'backups')
+BACKUP_DIR = os.path.join(os.environ.get('PPC_DATA') or os.path.join(HERE, 'loads'), 'backups')
 
 
 def backup_db():
-    """full COPY_ONLY compressed backup of the database to D:\\CLAUDE\\Backups (does not disturb other backups)"""
+    """full COPY_ONLY compressed backup of the database to BACKUP_DIR (does not disturb other backups)"""
     os.makedirs(BACKUP_DIR, exist_ok=True)
     path = os.path.join(BACKUP_DIR, f'{db.DATABASE}_{dt.datetime.now():%Y-%m-%d_%H%M}.bak')
     t0 = time.time()
