@@ -37,7 +37,7 @@ jobs:
         shell: powershell
         run: |
           $s = git log -1 --format=%s
-          "- $s`n`nOpen PMS MANAGER and it offers this update by itself." | Out-File -Encoding utf8 notes.md
+          [IO.File]::WriteAllText("$PWD/notes.md", "- $s`n`nOpen PMS MANAGER and it offers this update by itself.", (New-Object Text.UTF8Encoding $false))      # no BOM: it would show in the notes
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
