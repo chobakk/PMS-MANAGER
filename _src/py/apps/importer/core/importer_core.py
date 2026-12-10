@@ -56,7 +56,7 @@ if 'PPC_PHASE' not in os.environ:
             os.environ['PPC_PHASE'] = str(_s.get('phase', '2'))
     except Exception:
         pass
-from ppc import db, parsers, phase, folders  # noqa: E402
+from ppc import db, parsers, phase, folders, recognize  # noqa: E402
 if phase.IS_P1:
     # Phase 1 file types (same rules as load.py.detect): the daily CSM Report + P6; everything else = Other (imp)
     from ppc import parsers_p1  # noqa: E402
@@ -289,7 +289,7 @@ class Job:
     def __init__(self, path):
         self.path = path
         self.name = os.path.basename(path)
-        self.kind = parsers.detect(self.name)
+        self.kind = parsers.detect(self.name) or recognize.loader_kind(path)      # a renamed daily report is known by its content
         rule = {} if self.kind else generic_import.rule_for(self.name)   # saved settings (generic_rules.json)
         if self.kind:
             self.dataset = None
@@ -739,7 +739,7 @@ class App(EmbedRoot):
         self.after(120000, self.home_timer)
 
     def add_lazy_tabs(self):
-        specs = [(' 🏗 Navisworks ', lambda p: __import__('navis_ui').NavisWindow(p))]
+        specs = [(' Navisworks ', lambda p: __import__('navis_ui').NavisWindow(p))]
         state = []
         for text, make in specs:
             fr = ttk.Frame(self.nb)
@@ -2481,7 +2481,7 @@ class App(EmbedRoot):
                     n_old += 1
                     continue
                 p = os.path.join(root, n)
-                if parsers.detect(n):
+                if parsers.detect(n) or (not generic_import.rule_for(n) and recognize.loader_kind(p)):
                     known.append(p)
                     continue
                 sixm = generic_import.in_6m_folder(p) and n.lower().endswith(('.xlsx', '.xlsm', '.xlsb', '.xls'))

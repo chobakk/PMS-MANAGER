@@ -74,13 +74,14 @@ def actual_curve_cutoff(name):
     return int(v) if v else None
 
 
-def detect(name):
-    """file type for the current phase (Phase 2-2: parsers.detect, unchanged)"""
+def detect(name, path=None):
+    """file type for the current phase (Phase 2-2: parsers.detect; PMS MANAGER: else what the content says, so a renamed daily report still loads)"""
     if phase.IS_P1:
         if parsers_p1.is_daily(name):
             return 'DailyPMS'
         return 'P6' if name.lower().endswith('.xer') else None
-    return parsers.detect(name)
+    from ppc import recognize, filerules
+    return parsers.detect(name) or (recognize.loader_kind(path) if path and not filerules.force_generic(name) else None)
 
 
 def name_date(name):
@@ -94,7 +95,7 @@ def load_file(path, dry=False, as_date=None):
     if other:
         log(f'SKIP (file of {phase.PHASES[other]["label"]}, this run is {phase.INFO["label"]} -> {db.DATABASE}): {path}')
         return False
-    kind = detect(name)
+    kind = detect(name, path)
     if not kind:
         log(f'SKIP (unknown file type): {path}')
         return False
@@ -105,6 +106,9 @@ def load_file(path, dry=False, as_date=None):
         local = os.path.join(tmp, 'src' + os.path.splitext(name)[1])
         shutil.copy2(path, local)
         st = os.stat(path)
+        if not dry and local.lower().endswith(('.xlsx', '.xlsm', '.xlsb')):      # every cell kept, whatever the loader below reads
+            from ppc import cells
+            cells.safe_store(local, name, path, log=log)
         if kind == 'Cost':
             return cost.load_cost(local, name, log, dry=dry, file_path=path, sha1=parsers.sha1_file(local))
         if kind == 'P6':
@@ -122,7 +126,7 @@ def load_file(path, dry=False, as_date=None):
             if as_date:
                 res.notes.append(f'loaded as {as_date} by hand (Cut of Date says {res.data_date})')
                 res.data_date = as_date
-        elif kind == 'DailyPMS' and name.lower().startswith('daily report'):      # PMS MANAGER: Soleh Iran's own daily report
+        elif kind == 'DailyPMS' and not name.lower().startswith('csm-dr-p2'):      # PMS MANAGER: Soleh Iran's own daily report
             from ppc import soleh_daily
             res = soleh_daily.parse(local, name=name)
             if as_date:
@@ -172,6 +176,9 @@ def load_file(path, dry=False, as_date=None):
         out = db.query(sql)
         db.query('; '.join(f'TRUNCATE TABLE stg.{t}' for t in STG_TABLES))
         log(f'   loaded as SnapshotID {out[-1][0] if out else "?"} in {time.time() - t0:.0f}s')
+        if getattr(res, 'soleh', None):      # PMS MANAGER: Soleh's report also in its own tables, column for column
+            from ppc import soleh_tables
+            soleh_tables.save(res.data_date, res.soleh, res.report_no, name, path, res.pms_sheet, log)
         return True
     except Exception as e:
         log(f'FAILED {name}: {e}')
@@ -195,7 +202,7 @@ def expand(paths, recurse):
             walker = os.walk(p) if recurse else [(p, [], os.listdir(p))]
             for root, _, names in walker:
                 for n in sorted(names):
-                    if not n.startswith('~$') and detect(n) and n.lower().endswith(('.xlsx', '.xlsm', '.xer') + (('.xlsb',) if phase.IS_P1 else ())):
+                    if not n.startswith('~$') and detect(n, os.path.join(root, n)) and n.lower().endswith(('.xlsx', '.xlsm', '.xer') + (('.xlsb',) if phase.IS_P1 else ())):
                         files.append(os.path.join(root, n))
         else:
             files.append(p)

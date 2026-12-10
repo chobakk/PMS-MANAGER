@@ -1,13 +1,13 @@
 <#
 model3d.ps1 - store the full-detail 3D model files (one .bin per unit, made by an6.py) in the PPC database (sitemon.Model3D + sitemon.Blob).
 The Site Monitor downloads a unit's file from there on first use and keeps a checked copy in its data folder.
-  model3d.ps1 upload -From D:\CLAUDE\Model3D-data      store / replace every *.bin in the folder
+  model3d.ps1 upload -From <folder> -Server <sql>       store / replace every *.bin in the folder
   model3d.ps1 upload -From <folder> -Replace           the same, then remove every 3D file NOT in the folder (a new map replaces the old one)
   model3d.ps1 clear                                     delete the whole 3D map (every unit file, overview and tag list)
   model3d.ps1 list
 #>
-param([Parameter(Position = 0)][string]$Command = 'list', [string]$From = 'D:\CLAUDE\Model3D-data',
-      [string]$Server = '.\DATABASE_POWERBI', [string]$Database = 'PPC_Soleh', [switch]$Replace)
+param([Parameter(Position = 0)][string]$Command = 'list', [string]$From = '',
+      [Parameter(Mandatory)][string]$Server, [string]$Database = 'PPC_Soleh', [switch]$Replace)
 $ErrorActionPreference = 'Stop'
 $c = New-Object System.Data.SqlClient.SqlConnection "Server=$Server;Database=$Database;Integrated Security=True;Encrypt=False;Connect Timeout=15;Application Name=model3d.ps1"
 $c.Open()

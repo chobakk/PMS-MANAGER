@@ -13,11 +13,15 @@ static class Updater
 {
     public static string Exe { get { return Application.ExecutablePath; } }
 
-    /* true = a new copy was started: this one must exit */
-    public static bool Check()
+    /* true = a new copy was started: this one must exit. manual (About > Check for updates): also say when there is nothing new */
+    public static bool Check(bool manual = false)
     {
         try { File.Delete(Exe + ".old"); } catch { }      // left by the last update
-        if (string.IsNullOrEmpty(BuildInfo.Repo) || Environment.GetEnvironmentVariable("PMS_NO_UPDATE") == "1") return false;
+        if (string.IsNullOrEmpty(BuildInfo.Repo) || Environment.GetEnvironmentVariable("PMS_NO_UPDATE") == "1")
+        {
+            if (manual) MessageBox.Show("This copy was built on a PC, not published: it does not update itself.", U.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return false;
+        }
         string json, url, tag;
         try
         {
@@ -26,10 +30,18 @@ static class Updater
             tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"").Groups[1].Value;
             url = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"").Groups[1].Value;
         }
-        catch { return false; }      // offline, GitHub blocked, no release yet
+        catch (Exception e)      // offline, GitHub blocked, no release yet
+        {
+            if (manual) MessageBox.Show("Could not reach GitHub to check for updates:\r\n" + e.Message, U.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
         Version have = Assembly.GetExecutingAssembly().GetName().Version, got;
         if (tag == "" || url == "" || !Version.TryParse(tag, out got)) return false;
-        if (new Version(got.Major, got.Minor, Math.Max(got.Build, 0)) <= new Version(have.Major, have.Minor, have.Build)) return false;
+        if (new Version(got.Major, got.Minor, Math.Max(got.Build, 0)) <= new Version(have.Major, have.Minor, have.Build))
+        {
+            if (manual) MessageBox.Show("PMS MANAGER is up to date (" + U.VerText + ").", U.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return false;
+        }
 
         if (MessageBox.Show("A new version of PMS MANAGER is ready: " + tag + " (you have " + U.VerText + ").\r\n\r\nUpdate now? It takes a minute and the app restarts.",
                             U.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return false;

@@ -368,11 +368,11 @@ async function m3dPage(v, mode) {
     </div>
     <div class="mp-main">
       <div class="mp-bar"><select id="m3Units" title="Unit"><option value="">All units</option></select>
-        ${mode === '2d' ? '' : '<div class="seg" id="m3View"><button data-v="persp" class="on">3D</button><button data-v="top">Top (plan)</button></div><button class="btn sm" id="m3Hand" title="Hand: drag moves the model instead of turning it">Hand</button>'}
+        ${mode === '2d' ? '' : '<div class="seg" id="m3View"><button data-v="persp" class="on">3D</button><button data-v="top">Top (plan)</button></div><button class="btn sm" id="m3Hand" title="Hand: drag moves the model instead of turning it">Hand</button>'}<button class="btn sm" id="m3Fit" title="Show everything (0, or double-click empty space)">Show all</button>
         <span class="mp-ink"><label class="mp-chk" title="Real shapes of the unit (loaded when you open a unit or a tag)"><input type="checkbox" id="m3Det" ${M3.detOn ? 'checked' : ''}> Full detail</label><span id="m3Stat" class="mut small"></span><label class="mp-chk" title="Colour every object by its PMS actual on the report date"><input type="checkbox" id="m3Prog" ${M3.colr ? 'checked' : ''}> <b>Progress</b></label><span id="m3Leg" class="m3leg${M3.colr ? '' : ' hidden'}"><i style="background:#29a84d"></i>Done 100%<i style="background:#2973e0"></i>In progress<i style="background:#f7c71a"></i>Not started<i style="background:#cdd0d4"></i>No PMS</span><label class="mp-chk"><input type="checkbox" class="m3l" data-i="0" checked> Equipment</label><label class="mp-chk"><input type="checkbox" class="m3l" data-i="2" checked> Structures</label><label class="mp-chk"><input type="checkbox" class="m3l" data-i="1" checked> Foundations</label><label class="mp-chk"><input type="checkbox" class="m3l" data-i="3" checked> Pipes</label></span></div>
       <div class="mp-vp" style="cursor:grab"><canvas id="m3cv" style="width:100%;height:100%;display:block"></canvas><canvas id="m3ov" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas><div id="m3Focus" class="m3focus hidden"><button id="m3FocBtn" class="btn" title="Fly to the selected tag and orbit around it (Esc releases)"></button><button id="m3FocOff" class="btn sm hidden" title="Free camera again (Esc)">Release</button><b id="m3FocTxt"></b></div><div id="m3Tip" class="m3tip hidden"></div><div id="m3Busy" class="mp-busy">loading the 3D model …</div></div>
     </div>
-    <div class="mp-right"><div id="m3Info" class="mp-info"><div class="mut small" style="padding:10px">${mode === '2d' ? 'Drag to move · wheel to zoom · arrow keys move, + / − zoom, 0 shows all · click an object or pick a tag in the list. Tag names appear as you zoom in; the grid shows plant coordinates (E / N, metres).' : 'Drag to rotate · right-drag or Shift-drag to move · wheel zooms to the mouse · arrow keys move (Shift: turn), + / − zoom, 0 shows all · click an object (or pick a tag in the list) to see it. <b>Top (plan)</b> gives an automatic 2D plan from the model.'}</div></div></div></div>`;
+    <div class="mp-right"><div id="m3Info" class="mp-info"><div class="mut small" style="padding:10px">${mode === '2d' ? 'Drag to move · wheel to zoom · double-click an object to fly to it, empty space to show all · arrow keys move, + / − zoom, 0 shows all · click an object or pick a tag in the list. Tag names appear as you zoom in; the grid shows plant coordinates (E / N, metres).' : 'Drag to rotate · right-drag, middle-drag or Shift-drag to move · wheel zooms to the mouse · click an object to turn around it, double-click it to fly to it, double-click empty space to show all · arrow keys move (Shift: turn), + / − zoom, 0 shows all. <b>Top (plan)</b> gives an automatic 2D plan from the model.'}</div></div></div></div>`;
   try {
     await mapTags(); await m3dLoad();
     { const us = $('#m3Units'); if (us) { us.innerHTML = '<option value="">All units</option>' + M3.UN.map(u => `<option value="${esc(u)}">${/^\d+$/.test(u) ? 'Unit ' : ''}${esc(u)}</option>`).join(''); us.value = M3.unit; } }
@@ -422,7 +422,13 @@ async function m3dPage(v, mode) {
   };
   cv.oncontextmenu = e => e.preventDefault();
   cv.onwheel = e => { e.preventDefault(); const r = cv.getBoundingClientRect(); m3dZoom(Math.exp(e.deltaY * 0.0012), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); };
-  cv.ondblclick = () => { M3.focus = false; M3.sel = -1; MAPS.sel = null; m3dDraw(false); m3dList(); $('#m3Info').innerHTML = ''; };
+  const m3dAll = () => m3dFly(M3.unit ? M3.data.ub[M3.unit] || M3.all : M3.all, M3.cam.ortho);
+  cv.ondblclick = e => {
+    const t = m3dPickAt(e), bb = t >= 0 && M3.sel >= 0 && M3.data.tb[M3.sel];
+    if (bb && bb[0] < 1e8) return m3dFly(bb, M3.cam.ortho);
+    M3.focus = false; M3.sel = -1; MAPS.sel = null; m3dList(); $('#m3Info').innerHTML = ''; m3dAll();
+  };
+  $('#m3Fit').onclick = m3dAll;
   $('#m3Units').onchange = e => { M3.unit = e.target.value; if (M3.unit) m3dEnsureUnit(M3.unit); m3dFly(M3.unit ? M3.data.ub[M3.unit] || M3.all : M3.all, M3.cam.ortho); m3dList(); };
   if ($('#m3View')) $('#m3View').onclick = e => { const b = e.target.closest('button'); if (b) m3dSetView(b.dataset.v); };
   if ($('#m3Hand')) { const b = $('#m3Hand'), set = () => { b.classList.toggle('on', !!M3.hand); cv.parentElement.style.cursor = M3.hand ? 'grab' : ''; }; b.onclick = () => { M3.hand = !M3.hand; if (M3.hand && M3.focus) m3dFocus(false); set(); }; set(); }
@@ -442,7 +448,7 @@ async function m3dPage(v, mode) {
     const mv = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (e.key === 'Escape') { if (M3.focus) m3dFocus(false); return; }
     if (mv) { const s = e.shiftKey ? 45 : 90; m3dMove(mv[0] * s, mv[1] * s, !e.shiftKey, 100); }
-    else if (e.key === '+' || e.key === '=') m3dZoom(1 / 1.35); else if (e.key === '-') m3dZoom(1.35); else if (e.key === '0') m3dFly(M3.unit ? M3.data.ub[M3.unit] || M3.all : M3.all, M3.cam.ortho); else return;
+    else if (e.key === '+' || e.key === '=') m3dZoom(1 / 1.35); else if (e.key === '-') m3dZoom(1.35); else if (e.key === '0') m3dAll(); else return;
     e.preventDefault();
   };
   $('#m3Q').oninput = m3dList; $('#m3All').onchange = m3dList;

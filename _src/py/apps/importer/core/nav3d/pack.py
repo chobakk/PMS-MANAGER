@@ -22,7 +22,11 @@ piperx = re.compile(r'^/[A-Z0-9]{2,5}-(\d{2})-\d{3}-')
 mk = lambda s: re.sub(r'[\s\-_/.]+', '', s.upper())
 
 # --- tag logic: database names win (exact, then same equipment number) ------------------------------
-db = json.load(open(os.path.join(HERE, 'tags.json'), encoding='utf-8'))
+DATA = os.environ.get('NAV3D_DATA') or HERE          # tags.json (database tag names by unit) is written there by build_model3d.py
+def _opt(name):
+    p = os.path.join(DATA, name)
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+db = _opt('tags.json')
 prs = re.compile(r'^([A-Z]{1,4})-?(\d{4})\s*([A-Z0-9]*)')
 exact, stem, dbname = {}, collections.defaultdict(list), {}
 for u, tl in db.items():
@@ -31,8 +35,7 @@ for u, tl in db.items():
         if not m:
             continue
         k = mk(t); dbname[k] = t; exact[(m[1], m[2], m[3])] = k; stem[(m[1], m[2])].append(k)
-tp = json.load(open(os.path.join(HERE, 'tagpos.json'), encoding='utf-8'))
-meta0 = json.load(open(os.path.join(HERE, 'model3d.base.json'), encoding='utf-8'))
+tp = _opt('tagpos.json')                    # optional display names; without it the Navisworks name is used
 tags = []                                   # rebuilt from scratch: indices are private to this run
 tidx = {}
 def tag_index(k, name, u, pipe_unit=None):

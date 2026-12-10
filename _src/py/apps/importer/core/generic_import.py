@@ -454,6 +454,9 @@ def import_file(path, dataset=None, sheets=None, header_row=None, dry=False, fil
             wb = Workbook(local)
             all_sheets = [s for s in wb.sheet_names() if wb.states.get(s) == 'visible']
             grids = None
+            if not dry:      # every cell kept (also hidden sheets and what the tables below skip)
+                from ppc import cells
+                cells.safe_store(local, name, path, log=log)
         if sheets and wb is not None:
             want = {s.strip().lower() for s in sheets}
             todo = [s for s in wb.sheet_names() if s.strip().lower() in want]

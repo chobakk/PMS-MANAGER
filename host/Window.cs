@@ -383,8 +383,11 @@ class MainForm : Form
         if (lg != null) { PictureBox pb = new PictureBox(); pb.Image = Image.FromStream(new MemoryStream(lg)); pb.SizeMode = PictureBoxSizeMode.Zoom; pb.Size = new Size(204, 82); pb.Location = new Point(18, 12); t1.Controls.Add(pb); }
         Label l = new Label(); l.AutoSize = false; l.Location = new Point(18, 120); l.Size = new Size(560, 320);
         l.Text = U.Name + "  -  " + U.Company + "\n\nDeveloper: " + U.Developer + "\n" + U.DevEmail + "     " + U.DevPhone +
-                 "\n\nApp version " + U.VerText + "      Update checker: none (new versions are handed over)\n\nThe Importer loads the daily and weekly files into this company's own database; Site Monitor shows them: progress, plot map, charts, documents and daily reports.";
+                 "\n\nApp version " + U.VerText + "      Update checker: GitHub releases, at every start\n\nThe Importer loads the daily and weekly files into this company's own database; Site Monitor shows them: progress, plot map, charts, documents and daily reports.";
         t1.Controls.Add(l);
+        Button up = new Button(); up.Text = "Check for updates"; up.AutoSize = true; up.Location = new Point(18, 400);
+        up.Click += delegate { f.Cursor = Cursors.WaitCursor; bool restart = Updater.Check(true); f.Cursor = Cursors.Default; if (restart) { f.Close(); Close(); } };
+        t1.Controls.Add(up);
         TextBox tb = new TextBox(); tb.Multiline = true; tb.ReadOnly = true; tb.ScrollBars = ScrollBars.Vertical; tb.Dock = DockStyle.Fill; tb.BorderStyle = BorderStyle.None; tb.BackColor = Color.White;
         tb.Text = string.Join("\r\n\r\n", U.Changes);
         t2.Controls.Add(tb);

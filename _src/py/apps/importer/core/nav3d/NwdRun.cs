@@ -5,7 +5,7 @@ using Autodesk.Navisworks.Api.Automation;
 
 static class NwdRun
 {
-    static readonly string NavDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Autodesk\Navisworks Manage 2026");
+    static readonly string NavDir = Environment.GetEnvironmentVariable("NAVISWORKS_DIR") ?? "";      // set by build_model3d.py (newest installed version)
     static int Main(string[] a)
     {
         // usage: NwdRun <nwd> <plugin.dll> <out.tsv> <explore|full>

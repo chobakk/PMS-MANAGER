@@ -9,18 +9,24 @@
     4. tools\\model3d.ps1 stores them in sitemon.Model3D / sitemon.Blob; the Site Monitor downloads a unit the first time it is opened.
 
 run(nwd, say) is called by the importer (navis_ui.py); `python build_model3d.py <file.nwd>` does the same from a console.
-Needs Navisworks Manage 2026 (Program Files\\Autodesk\\Navisworks Manage 2026) - about 1.5 hours for a 500 MB model.
+Needs Navisworks Manage (any version: the newest under Program Files\\Autodesk) - about 1.5 hours for a 500 MB model.
 """
 import glob, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NAV = os.path.join(os.environ.get('ProgramFiles', ''), 'Autodesk', 'Navisworks Manage 2026')
+def find_navisworks():
+    """the newest Navisworks Manage / Simulate on this PC (2026, 2027, ...), or ''"""
+    got = glob.glob(os.path.join(os.environ.get('ProgramFiles', ''), 'Autodesk', 'Navisworks *', 'Autodesk.Navisworks.Automation.dll'))
+    return os.path.dirname(max(got, key=lambda p: (os.path.basename(os.path.dirname(p))[-4:], p))) if got else ''
+
+
+NAV = find_navisworks()
 CSC = os.path.join(os.environ.get('WINDIR', ''), 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
-def _run(cmd, say, tail=None):
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', creationflags=NOWIN)
+def _run(cmd, say, tail=None, env=None):
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', creationflags=NOWIN, env=env)
     last = ''
     for line in p.stdout:
         line = line.rstrip()
@@ -38,7 +44,7 @@ def _extract(runner, nwd, plug, out, mode, say, units=None):
     for f in (out, log):             # a log left by an earlier run must not vouch for this one
         if os.path.exists(f):
             os.remove(f)
-    _run([runner, nwd, plug, out, mode] + ([','.join(units)] if units and mode != 'full' else []), say)
+    _run([runner, nwd, plug, out, mode] + ([','.join(units)] if units and mode != 'full' else []), say, env=dict(os.environ, NAVISWORKS_DIR=NAV))
     check_done(log)
 
 
@@ -53,11 +59,27 @@ def check_done(log):
                            'nothing was stored in the database. Run it again and leave the app open until it finishes.')
 
 
+def tags_for_pack(work, say):
+    """tags.json for pack.py: the database's tag names by unit, so 3D objects get the names the PMS uses (none = Navisworks names)"""
+    import json
+    out = {}
+    try:
+        from ppc import db
+        for r in db.query("SELECT DISTINCT ISNULL(UnitCode, ''), Tag FROM rpt.DimActivity WHERE ISNULL(Tag, '') <> ''"):
+            if len(r) == 2:
+                out.setdefault(r[0], []).append(r[1])
+    except Exception as e:
+        say(f'     tag names from the database not read ({str(e)[:120]}) - the Navisworks names are used')
+    json.dump(out, open(os.path.join(work, 'tags.json'), 'w', encoding='utf-8'))
+    os.environ['NAV3D_DATA'] = work
+
+
 def run(nwd, say=print, work=None, upload=True, units=None):
     """units: list of unit names ("52", "CIVIL_SITE") to keep; None = every unit. Detail is always the full 1 cm mesh."""
-    if not os.path.isdir(NAV):
-        raise RuntimeError('Navisworks Manage 2026 is not installed on this PC - the full-detail extraction needs it.')
-    work = work or os.path.join(os.path.dirname(os.path.dirname(HERE)), '_tmp', 'nav3d_work')
+    if not NAV:
+        raise RuntimeError('Navisworks Manage is not installed on this PC - the full-detail extraction needs it.')
+    say(f'Navisworks: {NAV}')
+    work = work or os.path.join(os.environ.get('PPC_DATA') or os.path.dirname(os.path.dirname(HERE)), 'nav3d_work')
     out = os.path.join(work, 'out')
     os.makedirs(out, exist_ok=True)
     api = [f'-r:{NAV}\\Autodesk.Navisworks.{n}.dll' for n in ('Api', 'ComApi', 'Interop.ComApi')]
@@ -75,15 +97,18 @@ def run(nwd, say=print, work=None, upload=True, units=None):
     say('2/4  Navisworks: the tag catalogue (every named object, also those without geometry) ...')
     _extract(runner, nwd, plug, catalog, 'full', say)
     say('3/4  packing one file per unit ...')
+    tags_for_pack(work, say)
     for f in glob.glob(os.path.join(out, '*')):
         os.remove(f)
-    _run([sys.executable if not getattr(sys, 'frozen', False) else 'python', os.path.join(HERE, 'pack.py'), mesh + ';' + meshx, catalog, out, os.path.join(work, 'tmp'), ','.join(units or [])], say)
+    _run([sys.executable.replace('pythonw.exe', 'python.exe'), '-I', '-u', os.path.join(HERE, 'pack.py'), mesh + ';' + meshx, catalog, out, os.path.join(work, 'tmp'), ','.join(units or [])], say)
     if not [f for f in os.listdir(out) if f.endswith('.bin') and f != 'model3d.bin']:
         raise RuntimeError('No 3D shapes were found for the chosen units - nothing was stored (the 3D map in the database is unchanged).')
     if upload:
         say('4/4  storing in the database (replaces the whole 3D map: units not in this run are removed) ...')
         ps1 = os.path.join(os.path.dirname(HERE), 'tools', 'model3d.ps1')
-        _run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, 'upload', '-From', out, '-Replace'], say)
+        from ppc import db
+        _run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, 'upload', '-From', out, '-Replace',
+              '-Server', db.SERVER, '-Database', db.DATABASE], say)
     say('Done - the Site Monitor shows the new detail the next time a unit is opened.')
     return out
 

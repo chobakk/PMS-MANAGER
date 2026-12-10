@@ -6,7 +6,7 @@ Sheets used:  'PMS (n)'  the PMS tree: A parent ID, B activity ID, D tag, Q name
               'Man Power'  Direct (left) and Indirect (right) lists, Local / Non Local x Day / Night / Rest
               'Machinery'  two coded lists (MCV.., MME..), Day / Night / Idle / Repair
 Not read yet: 'PMS EXTRA', 'Material', 'General Information & HSE', 'P6' sheets."""
-import re
+import os, re
 from .parsers import Result, ParseError, num, txt, pct, from_serial
 from .xlsb import XlsbWorkbook
 from .xlsx import Workbook
@@ -35,10 +35,14 @@ def parse(path, name=None):
     b = _Book(path)
     res = Result('DailyPMS')
     res.report_no = res.root_plan = res.root_act = None
-    pms = b.sheet(lambda s: re.fullmatch(r'PMS\s*(\(\d+\))?', s, re.I) is not None)
-    if not pms:
-        raise ParseError('no "PMS (n)" sheet: not a Soleh Iran daily report')
+    pms = live_pms(b, name or path, res)
     _pms(b, pms, res)
+    res.pms_sheet, res.soleh = pms, None
+    try:      # their own tables (soleh.*): a failure here must not stop the day's PMS
+        from . import soleh_tables
+        res.soleh = soleh_tables.read(b, pms)
+    except Exception as e:
+        res.check('Soleh tables read', 'ok', str(e)[:200], False, warn_only=True)
     no = re.findall(r'\d+', res.report_no or '')      # 'SI-DR-CV-456' -> '456' (the column holds the number, as in our files)
     res.stg['SiteDaily'] = [{'ReportNo': no[-1] if no else None, 'Weather': None, 'TempText1': None, 'TempText2': None, 'ManHoursCum': None,
                              'DirectToday': None, 'IndirectToday': None, 'ProjectPlanCum': res.root_plan, 'ProjectActualCum': res.root_act}]
@@ -57,8 +61,32 @@ def parse(path, name=None):
     return res
 
 
+def live_pms(b, name, res):
+    """their files hold many copies: 'PMS' (sometimes a stub), 'PMS (2)' ... 'PMS (9)'. The live one = the highest number whose
+    header reads and whose date is the report's date (from the file name); else the highest number that reads."""
+    from .parsers import date_from_name
+    no = lambda s: int((re.findall(r'\d+', s) or ['-1'])[0])
+    cands = sorted((s for s in b.names if re.fullmatch(r'PMS\s*(\(\d+\))?', s.strip(), re.I)), key=no, reverse=True)
+    want, first, why = date_from_name(os.path.basename(name)), None, []
+    for s in cands:
+        try:
+            t = Result('DailyPMS'); t.report_no = None
+            _pms(b, s, t)
+        except Exception as e:
+            why.append(f'{s.strip()}: {e}'); continue
+        if t.data_date == want or want is None:
+            first = s; break
+        first = first or s
+    if not first:
+        raise ParseError('no readable "PMS (n)" sheet: ' + ('; '.join(why)[:300] or 'not a Soleh Iran daily report'))
+    if len(cands) > 1:
+        res.notes.append(f'PMS sheet used: {first.strip()} (of {len(cands)} copies)')
+    return first
+
+
 def _pms(b, sheet, res):
-    head, cols, acts, hr = {}, None, [], None
+    from .soleh_tables import id_cols, parent_of
+    head, cols, acts, hr, data = {}, None, [], None, []
     for r, cells in b.rows(sheet):
         if cols is None:
             head[r] = cells
@@ -76,12 +104,18 @@ def _pms(b, sheet, res):
                         if t.startswith('report no'):
                             res.report_no = ''.join(txt(row[k]) or '' for k in sorted(row) if c < k < c + 4 and not (txt(row[k]) or '').lower().startswith('date'))[:40]
             continue
-        aid = txt(cells.get(2))
+        data.append((r, cells))
+    pc, ic = id_cols(data)      # the ID / parent ID columns move between their layouts
+    ids = {txt(c.get(ic)) for _, c in data}
+    tagc = next((c for c, v in head.get(hr, {}).items() if (txt(v) or '').lower() == 'tag'), None)
+    for r, cells in data:
+        aid = txt(cells.get(ic))
         if not aid or aid.strip().lower() == 'x':      # 'x' = a stray row in their sheet
             continue
+        parent = txt(cells.get(pc)) if pc else parent_of(aid, ids)
         g = lambda k: cells.get(cols[k]) if cols.get(k) else None
-        acts.append({'ActivityID': aid[:60], 'ParentActivityID': (txt(cells.get(1)) or '')[:60] or None, 'LVL': None, 'RowNo': r,
-                     'ActivityName': (txt(g('Name')) or aid)[:300], 'UnitCode': None, 'Discipline': None, 'TagOwn': (txt(cells.get(4)) or '')[:80] or None,
+        acts.append({'ActivityID': aid[:60], 'ParentActivityID': (parent or '')[:60] or None, 'LVL': None, 'RowNo': r,
+                     'ActivityName': (txt(g('Name')) or aid)[:300], 'UnitCode': None, 'Discipline': None, 'TagOwn': (txt(cells.get(tagc)) or '')[:80] or None,
                      'SubContractorText': None, 'SubContractorActivityID': None,
                      'PlanStart': from_serial(g('PStart')), 'PlanFinish': from_serial(g('PFinish')), 'PlanDuration': None,
                      'WV': num(g('WV')), 'WF': num(g('WF')),

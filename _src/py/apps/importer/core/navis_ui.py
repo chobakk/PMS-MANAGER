@@ -104,19 +104,19 @@ class NavisWindow(D.Panel):
         self.busy = False
         self.q = queue.Queue()            # worker threads never touch Tk: they put callables here, the main thread runs them
         self.pump()
-        self.header('🏗  Navisworks models', 'Newest federated models (.nwd) kept in the server database - upload a new one, download any old one')
+        self.header('Navisworks models', 'Navisworks files kept in the database, and the 3D map the Site Monitor shows')
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=10, pady=(4, 2))
-        self.b_up = ttk.Button(bar, text='⬆  Upload Navisworks files ...', command=self.upload)
+        self.b_up = ttk.Button(bar, text='Upload Navisworks files ...', command=self.upload)
         self.b_up.pack(side='left')
-        self.b_3d = ttk.Button(bar, text='🔬  Full 3D detail → database ...', command=self.detail3d)
+        self.b_3d = ttk.Button(bar, text='Import units to the 3D map ...', command=self.detail3d)
         self.b_3d.pack(side='left', padx=(6, 0))
-        self.b_x3d = ttk.Button(bar, text='🧹  Delete whole 3D map ...', command=self.clear3d)
+        self.b_x3d = ttk.Button(bar, text='Delete the 3D map ...', command=self.clear3d)
         self.b_x3d.pack(side='left', padx=(6, 0))
-        ttk.Button(bar, text='⬇  Download ...', command=self.download).pack(side='left', padx=6)
-        ttk.Button(bar, text='📝  Note ...', command=self.edit_note).pack(side='left')
-        ttk.Button(bar, text='🗑  Delete', command=self.delete).pack(side='left', padx=6)
-        ttk.Button(bar, text='↻  Refresh', command=self.load).pack(side='left')
+        ttk.Button(bar, text='Download ...', command=self.download).pack(side='left', padx=6)
+        ttk.Button(bar, text='Note ...', command=self.edit_note).pack(side='left')
+        ttk.Button(bar, text='Delete file', command=self.delete).pack(side='left', padx=6)
+        ttk.Button(bar, text='Refresh', command=self.load).pack(side='left')
         self.v_all = tk.BooleanVar(value=False)
         ttk.Checkbutton(bar, text='all versions (default: newest of each model)', variable=self.v_all, command=self.load).pack(side='left', padx=12)
         tf, self.tree = D.make_tree(self, [c[1] for c in self.COLS], {c[1]: c[2] for c in self.COLS}, height=14)
@@ -231,16 +231,16 @@ class NavisWindow(D.Panel):
         """every triangle of the model (1 cm) -> one file per unit -> sitemon.Model3D; the Site Monitor's 3D page shows it"""
         if self.busy:
             return
-        path = path or filedialog.askopenfilename(title='Navisworks file to extract (full detail)', filetypes=[('Navisworks', '*.nwd *.nwf'), ('All files', '*.*')])
+        path = path or filedialog.askopenfilename(title='Navisworks file with the units for the 3D map', filetypes=[('Navisworks', '*.nwd *.nwf'), ('All files', '*.*')])
         if not path:
             return
         units = pick_units(self)
         if units is False:
             return
         which = 'ALL units' if units is None else f'{len(units)} unit(s): ' + ', '.join(units[:12]) + (' ...' if len(units) > 12 else '')
-        if not messagebox.askyesno('Full 3D detail', f'{which}\n\nNavisworks Manage 2026 reads the file and every triangle of every equipment, structure, pipe, '
+        if not messagebox.askyesno('Import units to the 3D map', f'{which}\n\nNavisworks reads the file and every triangle of every equipment, structure, pipe, '
                                    'steel, civil and electrical object of these units is stored in the database (highest detail: 1 cm, nothing dropped).\n\n'
-                                   'The result REPLACES the whole 3D map in the database: units you did not pick are removed from it.\n'
+                                   'The 3D map in the database will hold exactly these units: units you did not pick are removed from it, so the map stays light and smooth.\n'
                                    'About 1.5 hours for a 500 MB model with all units (less with fewer units). Start?'):
             return
         self.busy = True
@@ -334,7 +334,7 @@ class NavisWindow(D.Panel):
             self.run_bg(lambda: db.query(f'DELETE FROM nav.Model WHERE ModelID={mid}'), lambda r: self.say(f'{v[1]}: deleted from the database'))
 
 
-UNITS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'loads', 'nav3d_units.json')
+UNITS_FILE = os.path.join(db.DATA_DIR, 'nav3d_units.json')
 
 
 def known_units():
@@ -368,10 +368,10 @@ def pick_units(parent):
     """-> list of chosen units, None = all units, False = cancelled"""
     units = sorted(set(known_units()), key=unit_sort)
     w = tk.Toplevel(parent)
-    w.title('Units to upload')
+    w.title('Units for the 3D map')
     w.transient(parent.winfo_toplevel())
     w.grab_set()
-    ttk.Label(w, text='Tick the units you need. Only these go to the database, at full detail (1 cm).', padding=(12, 10, 12, 4)).pack(anchor='w')
+    ttk.Label(w, text='Tick the units you need. Only these go to the 3D map, at full detail (1 cm). Fewer units = a lighter, smoother map.', padding=(12, 10, 12, 4)).pack(anchor='w')
     v_all = tk.BooleanVar(value=False)
     box = ttk.Frame(w, padding=(12, 4))
     box.pack(fill='both', expand=True)
@@ -380,7 +380,7 @@ def pick_units(parent):
         vs[u] = tk.BooleanVar(value=False)
         ttk.Checkbutton(box, text=u, variable=vs[u]).grid(row=i // 10, column=i % 10, sticky='w', padx=(0, 10))
     if not units:
-        ttk.Label(box, text='(no unit list known yet - type the units below, or tick "All units")').grid(row=0, column=0, sticky='w')
+        ttk.Label(box, text='No unit list yet: type the unit numbers below as they are named in the Navisworks model (e.g. 52, 53), or tick "All units"').grid(row=0, column=0, sticky='w')
     row = ttk.Frame(w, padding=(12, 6))
     row.pack(fill='x')
     ttk.Label(row, text='Other units (comma separated):').pack(side='left')
@@ -418,8 +418,10 @@ def open_window(app, upload=False, paths=None):
 
 def add_menu(app, menubar):
     n = tk.Menu(menubar, tearoff=0)
-    n.add_command(label='⬆  Upload Navisworks files (.nwd) to the database ...', command=lambda: open_window(app, upload=True))
-    n.add_command(label='🔬  Full 3D detail of a model → database ...', command=lambda: open_window(app).detail3d())
-    n.add_command(label='🏗  Stored Navisworks models (list, download) ...', command=lambda: open_window(app))
+    n.add_command(label='Import units to the 3D map (file, units, full detail) ...', command=lambda: open_window(app).detail3d())
+    n.add_command(label='Delete the 3D map from the database ...', command=lambda: open_window(app).clear3d())
+    n.add_separator()
+    n.add_command(label='Upload Navisworks files (.nwd) to the database ...', command=lambda: open_window(app, upload=True))
+    n.add_command(label='Stored Navisworks files (list, download, delete) ...', command=lambda: open_window(app))
     menubar.add_cascade(label='Navisworks', menu=n)
     return n
