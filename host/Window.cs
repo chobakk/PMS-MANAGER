@@ -149,7 +149,10 @@ class MainForm : Form
         btnApps.Click += delegate { ShowShell(); };
         btnOut.Click += delegate { SignOut(); };
         btnAbout.Click += delegate { About(); };
-        btnMove.Click += delegate { MoveDb(); };
+        ContextMenuStrip mm = new ContextMenuStrip(); mm.Font = new Font("Segoe UI", 9.5f);
+        mm.Items.Add("Hand over to another PC ...", null, delegate { MoveDb(); });
+        mm.Items.Add("Move the database files to another drive on this PC ...", null, delegate { MoveFiles(); });
+        btnMove.Click += delegate { mm.Show(btnMove, new Point(0, btnMove.Height)); };
         bar.Controls.AddRange(new Control[] { lblTitle, lblUser, btnMove, btnApps, btnOut, btnAbout });
         bar.Resize += delegate { LayoutBar(); };
         Controls.Add(stage); Controls.Add(bar);
@@ -301,6 +304,27 @@ class MainForm : Form
                 try { msg = "Ready to hand over:\n" + Db.Package(where) + "\n\nIt holds the whole database, including the user accounts and their passwords (stored as hashes). This PC keeps its own copy."; }
                 catch (Exception e) { msg = "The export failed:\n" + e.Message; }
                 BeginInvoke((Action)delegate { btnMove.Enabled = true; btnMove.Text = "Move database ..."; MessageBox.Show(this, msg, U.Name); });
+            });
+        }
+    }
+
+    void MoveFiles()
+    {
+        using (FolderBrowserDialog d = new FolderBrowserDialog())
+        {
+            d.Description = @"Folder for the database files, on a drive with free space (e.g. D:\CLAUDE\PMS MANAGER database). It must be on the SQL Server PC.";
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            string where = d.SelectedPath;
+            if (MessageBox.Show(this, "Move all PMS MANAGER databases (" + string.Join(", ", Db.Bases) + ") into\n" + where + "\n\nThe Importer and Site Monitor close, and nobody can use the database until it is done (minutes for a big database). A full backup is made first; if anything fails the database goes back to where it was.\n\nMove now?",
+                U.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            KillAll(); ShowShell();
+            btnMove.Enabled = false; lblUser.Text = "Moving the database ..."; LayoutBar();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string msg;
+                try { msg = "Done:\n" + Db.MoveFiles(where, t => BeginInvoke((Action)delegate { lblUser.Text = t; LayoutBar(); })); }
+                catch (Exception e) { msg = "The move stopped:\n" + e.Message; }
+                BeginInvoke((Action)delegate { btnMove.Enabled = true; SetChrome(); MessageBox.Show(this, msg, U.Name); });
             });
         }
     }

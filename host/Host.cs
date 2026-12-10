@@ -234,6 +234,81 @@ static class Db
         }
     }
 
+    /* moves the data + log files of the databases into <folder> on the SQL Server PC itself (C: full): per database
+       single-user -> verified backup into <folder> -> drop (frees the old files) -> restore with the files in <folder>.
+       A restore that fails goes back to the old paths from the same backup, which is kept then. */
+    public static string MoveFiles(string folder, Action<string> status)
+    {
+        if (!string.Equals(Convert.ToString(Master("SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(200))", null).Tables[0].Rows[0][0]), Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+            throw new Exception("The SQL Server runs on another PC. Do this on the SQL Server PC itself.");
+        folder = Path.GetFullPath(folder);
+        Directory.CreateDirectory(folder);
+        GrantService(folder);
+        StringBuilder done = new StringBuilder();
+        foreach (string n in Bases)
+        {
+            string db = n + Suffix;
+            DataTable files = Master("SELECT name, physical_name, CAST(size AS bigint) * 8192 FROM sys.master_files WHERE database_id = DB_ID(@n)", P("n", db)).Tables[0];
+            if (files.Rows.Count == 0) continue;
+            bool there = true; long bytes = 0;
+            foreach (DataRow r in files.Rows) { there &= string.Equals(Path.GetDirectoryName(Convert.ToString(r[1])), folder, StringComparison.OrdinalIgnoreCase); bytes += Convert.ToInt64(r[2]); }
+            if (there) { done.AppendLine(db + ": already there"); continue; }
+            long free = new DriveInfo(Path.GetPathRoot(folder)).AvailableFreeSpace;
+            if (free < bytes * 2 + (1L << 30)) throw new Exception(db + " needs about " + (bytes * 2 >> 30) + " GB free on " + Path.GetPathRoot(folder) + " (backup + files); there are " + (free >> 30) + " GB.");
+            string bak = Path.Combine(folder, db + "_move.bak");
+            status("Moving " + db + ": backup ...");
+            Master("ALTER DATABASE [" + db + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE", null);
+            try
+            {
+                Master("BACKUP DATABASE [" + db + "] TO DISK = @f WITH COPY_ONLY, INIT, FORMAT, CHECKSUM", P("f", bak));
+                Master("RESTORE VERIFYONLY FROM DISK = @f WITH CHECKSUM", P("f", bak));
+            }
+            catch { try { Master("ALTER DATABASE [" + db + "] SET MULTI_USER", null); } catch { } try { File.Delete(bak); } catch { } throw; }
+            status("Moving " + db + ": files ...");
+            try { Master("ALTER DATABASE [" + db + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [" + db + "]", null); }
+            catch { try { Master("ALTER DATABASE [" + db + "] SET MULTI_USER", null); } catch { } try { File.Delete(bak); } catch { } throw; }
+            try { RestoreAt(db, bak, files, folder); }
+            catch (Exception e)
+            {
+                try { RestoreAt(db, bak, files, null); }      // back where it was
+                catch (Exception e2) { throw new Exception(db + " could not be restored. Its full backup is " + bak + " - keep that file and restore it with SQL Server Management Studio:\n" + e.Message + "\n" + e2.Message); }
+                throw new Exception(db + " could not be put in " + folder + " and is back in its old place (backup kept: " + bak + "):\n" + e.Message);
+            }
+            try { File.Delete(bak); } catch { }
+            done.AppendLine(db + ": moved");
+        }
+        return done.ToString();
+    }
+
+    static void RestoreAt(string db, string bak, DataTable files, string folder)
+    {
+        Dictionary<string, object> p = P("f", bak); StringBuilder move = new StringBuilder();
+        for (int i = 0; i < files.Rows.Count; i++)
+        {
+            string old = Convert.ToString(files.Rows[i][1]);
+            p["l" + i] = Convert.ToString(files.Rows[i][0]); p["t" + i] = folder == null ? old : Path.Combine(folder, Path.GetFileName(old));
+            move.Append(", MOVE @l" + i + " TO @t" + i);
+        }
+        Master("RESTORE DATABASE [" + db + "] FROM DISK = @f WITH CHECKSUM, REPLACE" + move, p);      // REPLACE: over a half-done try
+        Master("ALTER DATABASE [" + db + "] SET MULTI_USER", null);
+    }
+
+    /* the SQL Server service account must read and write <folder> (a new folder on D: only lets the person who made it in) */
+    static void GrantService(string folder)
+    {
+        string inst = Convert.ToString(Master("SELECT CAST(ISNULL(SERVERPROPERTY('InstanceName'), 'MSSQLSERVER') AS nvarchar(200))", null).Tables[0].Rows[0][0]);
+        string svc = inst == "MSSQLSERVER" ? @"NT SERVICE\MSSQLSERVER" : @"NT SERVICE\MSSQL$" + inst;
+        try
+        {
+            System.Security.AccessControl.DirectorySecurity s = Directory.GetAccessControl(folder);
+            s.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(svc, System.Security.AccessControl.FileSystemRights.Modify,
+                System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+                System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+            Directory.SetAccessControl(folder, s);
+        }
+        catch { }      // not allowed to change it: the backup step then says what is wrong
+    }
+
     /* first start on a new server: the empty starter databases built into the exe (db\template, made by db\make_template.sql).
        false when this build carries none (GitHub builds: backups are never committed) */
     public static bool CreateEmpty()
