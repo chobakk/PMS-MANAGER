@@ -483,6 +483,22 @@ def import_file(path, dataset=None, sheets=None, header_row=None, dry=False, fil
                 skipped.append(sh)
                 continue
             types = col_types(cols, rows)
+            cells, size = [], 600      # PMS MANAGER: SQL Server holds at most 8060 bytes in a row; columns past that go to imp.<table>__Cells
+            extra = []
+            for c in cols:      # a text value takes up to 24 bytes in the row (longer ones move off the row), a number 8
+                w = 8 if types[c] == 'float' else 2 + min(24, 2 * max((len(str(d[c])) for _, d in rows if d.get(c) is not None), default=0))
+                if extra or size + w > 6500:
+                    extra.append(c)
+                else:
+                    size += w
+            if extra:
+                xs = set(extra)
+                cells = [{'_RowNo': r, 'Column': c[:200], 'Value': d[c] if isinstance(d[c], float) else None,
+                          'ValueText': None if isinstance(d[c], float) else str(d[c])[:4000]} for r, d in rows for c in extra if d.get(c) is not None]
+                cols = [c for c in cols if c not in xs]
+                rows = [(r, {k: v for k, v in d.items() if k not in xs}) for r, d in rows]
+                types = {c: types[c] for c in cols}
+                log(f'   {sh}: a row is too wide for one table: the last {len(extra)} columns go to imp.{tname}__Cells ({len(cells)} values)')
             log(f'   {sh} -> imp.{tname}: {len(rows)} rows, {len(cols)} columns '
                 f'(header row found, numbers: {sum(t == "float" for t in types.values())})'
                 + (f'; {len(dcols)} date columns -> imp.{tname}__ByDate ({len(long_rows)} values)' if long_rows or len(dcols) >= MIN_DATE_COLS else ''))
@@ -531,6 +547,22 @@ def import_file(path, dataset=None, sheets=None, header_row=None, dry=False, fil
                              f"DELETE imp.ImportLog WHERE ImportID = {imp_id}")
                     raise
                 db.query(f"DELETE imp.[{lt}] WHERE {same} AND _ImportID <> {imp_id}")
+            if cells:      # PMS MANAGER: the columns that did not fit in the row (see above)
+                ct = f'{tname}__Cells'
+                db.query(f"IF OBJECT_ID(N'imp.{ct}') IS NULL CREATE TABLE imp.[{ct}] ([_SourceFile] nvarchar(400), [_FileDate] date, "
+                         f"[_Sheet] nvarchar(200), [_RowNo] int, [_ImportID] int, [Column] nvarchar(200), [Value] float, [ValueText] nvarchar(4000))")
+                for d in cells:
+                    d.update({'_SourceFile': name, '_FileDate': fdate, '_Sheet': sh, '_ImportID': imp_id})
+                db._cols_cache.pop((db.DATABASE, f'imp.{ct}'), None)
+                p3 = p + '.cells.tsv'
+                try:
+                    db.write_tsv(p3, f'imp.{ct}', cells)
+                    db.bcp_in(f'imp.{ct}', p3)
+                except Exception:
+                    db.query(f"DELETE imp.[{tname}] WHERE _ImportID = {imp_id}; DELETE imp.[{ct}] WHERE _ImportID = {imp_id}; "
+                             f"DELETE imp.ImportLog WHERE ImportID = {imp_id}")
+                    raise
+                db.query(f"DELETE imp.[{ct}] WHERE {same} AND _ImportID <> {imp_id}")
             # replace: remove the older rows of the same file name
             db.query(f"DELETE imp.[{tname}] WHERE {same} AND _ImportID <> {imp_id}")
             total += len(rows)

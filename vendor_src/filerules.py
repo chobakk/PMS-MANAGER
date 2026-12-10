@@ -40,6 +40,8 @@ SEED = [      # (Name, Match, Dataset, Generic)
     ('Tag wise plan', r'^tag wise plan', 'Soleh_Tag_Wise_Plan', 0),
     ('PMS check', r'^(copy of )?check pls', 'Soleh_Check_PLS', 0),
     ('Old PMS files', r'^(pms finall|pms site|site ?2 ?new|[\d.]*new pms)', 'Soleh_PMS_Old', 0),
+    ('Manpower list (day-month name, e.g. 08-09.xlsx)', r'^\d{1,2}-\d{1,2}\.xls', 'Soleh_Manpower', 0),
+    ('SOI-IR P6 export (day name, e.g. 27.xlsx)', r'^\d{1,2}\.xls', 'Soleh_SOI_IR', 0),
 ]
 
 _cache = None
