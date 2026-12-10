@@ -19,3 +19,6 @@ server.txt
 .env
 for_soleh/
 db/template/
+
+# runtime output of the Importer
+_src/py/apps/importer/core/loads/

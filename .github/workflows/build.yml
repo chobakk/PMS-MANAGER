@@ -33,10 +33,15 @@ jobs:
         with:
           name: logs
           path: ${{ runner.temp }}\pms\*.log
+      - name: Release notes
+        shell: powershell
+        run: |
+          $s = git log -1 --format=%s
+          "- $s`n`nOpen PMS MANAGER and it offers this update by itself." | Out-File -Encoding utf8 notes.md
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.${{ github.run_number }}
           name: PMS MANAGER 1.2.${{ github.run_number }}
-          body: Built from ${{ github.sha }}. Open PMS MANAGER and it offers this update by itself.
+          body_path: notes.md
           files: dist/PMS MANAGER.exe
