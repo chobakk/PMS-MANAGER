@@ -1945,9 +1945,8 @@ class App(EmbedRoot):
         stripe.configure(bg={GREEN: '#2e9e4f', AMBER: '#e0a800', RED: RED}.get(color, TEAL if color == '#333' else color))
 
     def refresh_home(self):
-        h = dt.datetime.now().hour
-        self.v_hello.set(('☀ Good morning' if h < 12 else '🌤 Good afternoon' if h < 18 else '🌙 Good evening'))
-        self.v_hello2.set(f'today is {T.both(dt.date.today())}')
+        self.v_hello.set('Today')
+        self.v_hello2.set(T.both(dt.date.today()))
 
         def work():
             out = {}

@@ -319,7 +319,7 @@ class LetterWindow(Window):
 class TodayPanel(Panel):
     def __init__(self, parent):
         super().__init__(parent, 'Today')
-        self.header('✨ Today', 'what needs attention - click an alert or a contractor to open it')
+        self.header('Today', 'what needs attention - click an alert or a contractor to open it')
         bar = tk.Frame(self, bg=self.BG)
         bar.pack(fill='x', padx=12)
         ttk.Button(bar, text='↻', width=3, command=self.load).pack(side='right')
@@ -455,7 +455,7 @@ class ComparePanelAll(Panel):
 class ForecastPanel(Panel):
     def __init__(self, parent):
         super().__init__(parent, 'Forecast')
-        self.header('🔮 Forecast', 'when does the project finish at the recent pace?')
+        self.header('Forecast', 'when does the project finish at the recent pace?')
         self.tiles = tk.Frame(self, bg=self.BG)
         self.tiles.pack(fill='x', padx=8, pady=6)
         self.k = {n: tile(self.tiles, t, c, self.dark) for n, t, c in (('now', 'Actual now', ORANGE), ('pf', 'Plan finish', TEAL),
@@ -764,7 +764,7 @@ def ask_dossier(app):
         DossierWindow(app, k.strip())
 
 
-PAGES = [(' ✨ Today ', TodayPanel), (' ⚖ All contractors vs us ', ComparePanelAll), (' 🔮 Forecast ', ForecastPanel),
+PAGES = [(' Today ', TodayPanel), (' ⚖ All contractors vs us ', ComparePanelAll), (' Forecast ', ForecastPanel),
          (' ⚙ Productivity ', ProductivityPanel), (' 📅 6M tracking ', SixMPanel), (' 🔁 Remain & holds ', RemainPanel),
          (' 📄 Reports & letters ', ReportsPanel), (' 🩺 Database health ', HealthPanel)]
 

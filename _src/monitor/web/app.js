@@ -66,8 +66,8 @@ async function poll(first) {
       const before = maxDay();
       await loadDays(true);
       warm();
-      if (maxDay() !== before) { if (!S.pin || S.b === before) { S.a = S.b = maxDay(); } toast(`📥 New daily PMS in the database: <b class="jd">${jstr(maxDay())}</b>`); }
-      else toast('🔄 The database was updated — the page shows the new figures.');
+      if (maxDay() !== before) { if (!S.pin || S.b === before) { S.a = S.b = maxDay(); } toast(`New daily PMS in the database: <b class="jd">${jstr(maxDay())}</b>`); }
+      else toast('The database was updated — the page shows the new figures.');
       if ($('#modal').classList.contains('hidden')) { S._keepScroll = true; render(); }
     }
     S.stamp = s.stamp;
@@ -83,7 +83,7 @@ async function poll(first) {
 
 function settings(done) {       // done: called from the sign-in screen, where no data may be loaded yet
   api('status', {}, { nocache: true }).then(st => {
-    const el = modal(`<div class="dlg"><h2>⚙ Database connection</h2>
+    const el = modal(`<div class="dlg"><h2>Database connection</h2>
       <div class="f"><span>Server</span><input id="sSrv" value="${esc(st.server)}"></div>
       <div class="f"><span>Sign in with</span><select id="sAuth"><option value="windows" ${st.auth !== 'sql' ? 'selected' : ''}>My Windows login (${esc(st.me)})</option><option value="sql" ${st.auth === 'sql' ? 'selected' : ''}>A SQL Server login</option></select></div>
       <div class="f sqlf"><span>User</span><input id="sUser" value="${esc(st.user || '')}"></div>
@@ -99,7 +99,7 @@ function settings(done) {       // done: called from the sign-in screen, where n
       const body = new URLSearchParams({ server: $('#sSrv', el).value, auth: $('#sAuth', el).value, user: $('#sUser', el).value, pw: $('#sPw', el).value }).toString();
       try {
         await api('setconn', {}, { post: body, nocache: true });
-        S.mem.clear(); _acts = null; closeModal(); toast('✔ Connected'); if (done) { done(); return; } await loadDays(true); poll(); render();
+        S.mem.clear(); _acts = null; closeModal(); toast('Connected'); if (done) { done(); return; } await loadDays(true); poll(); render();
       } catch (e) { $('#sMsg', el).innerHTML = `<span class="down">${esc(e.message)}</span>`; }
     };
   });
@@ -159,7 +159,7 @@ async function boot() {
     whatsNew();
     warm();
   } catch (e) {
-    $('#spmsg').innerHTML = `<span style="color:#ff9b9b">${esc(e.message)}</span><br><br><button class="btn pri" onclick="settings()">⚙ Connection settings</button> <button class="btn" onclick="location.reload()">Try again</button>`;
+    $('#spmsg').innerHTML = `<span style="color:#ff9b9b">${esc(e.message)}</span><br><br><button class="btn pri" onclick="settings()">Connection settings</button> <button class="btn" onclick="location.reload()">Try again</button>`;
     $('.sp-bar').style.display = 'none';
     whatsNew();
   }

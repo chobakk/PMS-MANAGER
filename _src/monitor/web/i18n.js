@@ -10,7 +10,7 @@ const FA = {
   'Users & passwords': 'کاربران و رمزها', 'Access log': 'لاگ دسترسی', 'Reports & ideas': 'گزارش خطا و پیشنهاد',
   // header
   'Whole project': 'کل پروژه', 'Whole': 'کل', 'Farjod': 'فرجود', 'Ehdas': 'احداث', 'Soleh': 'صالح', 'Unit': 'یونیت', 'All units': 'همه یونیت‌ها',
-  '⟲ Clear filters · all data': '⟲ پاک کردن فیلترها · همه داده‌ها', '⚙ Settings': '⚙ تنظیمات', 'Settings': 'تنظیمات', 'Theme': 'تم', 'About': 'درباره', '◐ Theme': '◐ تم', 'ℹ About': 'ℹ درباره',
+  '⟲ Clear filters · all data': '⟲ پاک کردن فیلترها · همه داده‌ها', 'Settings': 'تنظیمات', 'Theme': 'تم', 'About': 'درباره', '◐ Theme': '◐ تم', 'ℹ About': 'ℹ درباره',
   'Search everything ...  (Ctrl+K)': 'جستجوی همه چیز ...  (Ctrl+K)', 'Sign out': 'خروج', 'Change password': 'تغییر رمز',
   // common
   'Close': 'بستن', 'Cancel': 'انصراف', 'Save': 'ذخیره', 'Send': 'ارسال', 'Apply': 'اعمال', 'Clear': 'پاک', 'Today': 'امروز', 'Yesterday': 'دیروز', 'Loading from the PPC database ...': 'در حال خواندن از دیتابیس ...',
@@ -34,9 +34,9 @@ const FA = {
   // login / admin
   'Sign in': 'ورود', 'Username': 'نام کاربری', 'Password': 'رمز عبور', 'New password': 'رمز جدید', 'Repeat the new password': 'تکرار رمز جدید', 'Old password': 'رمز فعلی',
   'Choose a new password': 'یک رمز جدید انتخاب کنید', 'First name': 'نام', 'Last name': 'نام خانوادگی', 'Phone': 'تلفن', 'Job': 'شغل', 'Job group': 'گروه شغلی', 'Role': 'نقش',
-  '✏ Make / change': '✏ ساخت / تغییر', '👁 Who has access': '👁 چه کسانی دسترسی دارند', '+ New user': '+ کاربر جدید', '📥 Import people from Excel': '📥 ورود افراد از اکسل',
+  'Make / change': 'ساخت / تغییر', 'Who has access': 'چه کسانی دسترسی دارند', '+ New user': '+ کاربر جدید', 'Import people from Excel': 'ورود افراد از اکسل',
   'Active': 'فعال', 'Last sign-in': 'آخرین ورود', 'Overview ': 'نمای کلی', 'Log': 'لاگ', 'Warnings': 'هشدارها', 'Most used windows': 'پرکاربردترین پنجره‌ها', 'Everyone': 'همه',
-  'Report a bug here': '🐞 گزارش خطا در این قسمت', 'Suggest something': '💡 پیشنهاد', 'Bug': 'خطا', 'Idea': 'پیشنهاد', 'Status': 'وضعیت', 'Note': 'یادداشت',
+  'Report a bug here': 'گزارش خطا در این قسمت', 'Suggest something': 'پیشنهاد', 'Bug': 'خطا', 'Idea': 'پیشنهاد', 'Status': 'وضعیت', 'Note': 'یادداشت',
   // pdf
   'Contractor': 'پیمانکار', 'Stored': 'ذخیره در دیتابیس', 'Click a PDF to read it here.': 'برای مشاهده روی یک PDF کلیک کنید.', 'File': 'فایل', 'Size': 'حجم',
   // more
@@ -45,7 +45,7 @@ const FA = {
   'Subcon. Pro%': 'درصد پیمانکار', 'Var% (ours − contractor)': 'انحراف% (ما − پیمانکار)', 'Compare two days ': 'مقایسه دو روز', 'Change': 'تغییر', 'Weighted change': 'تغییر وزنی', 'Note ': 'یادداشت',
   'Daily jobs & values': 'کارها و مقادیر روزانه', 'Major activities of the day': 'فعالیت‌های اصلی روز', 'Top progress today': 'بیشترین پیشرفت امروز', 'Progress by unit': 'پیشرفت به تفکیک یونیت',
   'Progress by discipline': 'پیشرفت به تفکیک دیسیپلین', 'Contractors today': 'پیمانکاران امروز', 'Wrong sign-ins · last 24 h': 'ورود اشتباه · ۲۴ ساعت اخیر', 'Sign-ins · last 24 h': 'ورود · ۲۴ ساعت اخیر',
-  'Accounts locked now': 'حساب‌های قفل‌شده', 'New reports / ideas': 'گزارش/پیشنهاد جدید', '📊 Most used windows': '📊 پرکاربردترین پنجره‌ها', '📜 Log': '📜 لاگ', '⚠ Warnings': '⚠ هشدارها',
+  'Accounts locked now': 'حساب‌های قفل‌شده', 'New reports / ideas': 'گزارش/پیشنهاد جدید', 'Most used windows': 'پرکاربردترین پنجره‌ها', 'Log': 'لاگ', 'Warnings': 'هشدارها',
   'Visits per day': 'بازدید در روز', 'Who uses the apps most': 'چه کسی بیشتر استفاده می‌کند', 'People with an account': 'افراد دارای حساب', 'Still on the first password': 'هنوز با رمز اولیه',
   'Locked now': 'قفل‌شده', 'Documents': 'اسناد', 'Action tracker': 'پیگیری اقدامات', 'Party': 'طرف', 'Type': 'نوع', 'Title': 'عنوان', 'Actions': 'اقدامات', 'Persian': 'شمسی',
   'Not doing': 'انجام نمی‌شود', 'Where (column / row)': 'محل (ستون / ردیف)', 'Text': 'متن', 'Your note': 'یادداشت شما', 'When': 'زمان', 'Who': 'چه کسی', 'Kind': 'نوع', 'Window': 'پنجره',

@@ -416,7 +416,7 @@ class _Change(tk.Toplevel):
         f = ttk.Frame(self, padding=18)
         f.pack()
         if forced:
-            ttk.Label(f, text='Welcome. For your safety choose a new password now\n(at least 6 characters).', font=('Segoe UI', 10)).grid(row=0, column=0, columnspan=2, pady=(0, 10))
+            ttk.Label(f, text='Choose a new password now\n(at least 6 characters).', font=('Segoe UI', 10)).grid(row=0, column=0, columnspan=2, pady=(0, 10))
         for i, (lab, var) in enumerate((('Old password', self.old), ('New password', self.n1), ('Repeat the new password', self.n2)), 1):
             ttk.Label(f, text=lab).grid(row=i, column=0, sticky='w', pady=3)
             ttk.Entry(f, textvariable=var, show='•', width=28).grid(row=i, column=1, pady=3, padx=(10, 0))

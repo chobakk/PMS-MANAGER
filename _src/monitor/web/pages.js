@@ -37,7 +37,7 @@ function plist(g, label) {
 function mpPresent(r) { return r.sh === 'D' || r.sh === 'N'; }
 
 /* ======================================================================== DASHBOARD */
-page('dash', 'Dashboard', '🏠', 'Overview', async (v) => {
+page('dash', 'Dashboard', '⌂', 'Overview', async (v) => {
   const d = asOf(), s = snapFor(d), c = ctrNow();
   $('#pgSub').innerHTML = `Daily PMS of <b class="jd">${jstr(s.d)}</b> (${D.en(s.d)}) · ${esc(c.name)}`;
   v.innerHTML = `
@@ -160,7 +160,7 @@ const PF = { u: '', di: '', moved: false };
 /* rows under the P6-level row keep their plan on that row: show no plan / variance there (filtered views roll them up) */
 const noPlan = n => !!n.belowPlan;
 const NP = '<span class="mut" title="planned on the P6 row above">·</span>';
-page('pms', 'PMS Overall', '🧱', 'PMS', async (v) => {
+page('pms', 'PMS Overall', '▤', 'PMS', async (v) => {
   if (PF.focus2) { PF.focus = PF.focus2; PF.focus2 = null; }
   else PF.u = S.unit || '';
   const d = asOf(), s = snapFor(d), c = ctrNow();
@@ -236,7 +236,7 @@ page('pms', 'PMS Overall', '🧱', 'PMS', async (v) => {
 /* ======================================================================== CONTRACTORS PMS */
 const CF = { sheet: null, di: '', moved: false };
 const estOf = n => isNum(n.en) && n.en > 0 ? n.en : (isNum(n.ec) && n.ec > 0 ? n.ec : null);
-page('cpms', 'Contractors PMS', '🏗', 'PMS', async (v) => {
+page('cpms', 'Contractors PMS', '▦', 'PMS', async (v) => {
   const d = asOf(), c = ctrNow();
   CF.u = S.unit || '';
   const sheets = c.ids ? c.sheets : Object.keys(SHEETS);
@@ -313,10 +313,10 @@ page('cpms', 'Contractors PMS', '🏗', 'PMS', async (v) => {
     tt.sort = CF.sort; tt.onSort = st => CF.sort = st;
     if (CF.focus) { tt.focus = CF.focus; CF.focus = null; }
     tt.o.onCtx = (e, n) => ctxMenu(e, [
-      { icon: '🧱', label: 'Show the linked activity in PMS Overall', run: async () => { const acts = await _acts; const hit = [...acts.values()].find(a => a.sca === n.id) || (n.tg && [...acts.values()].find(a => a.tg === n.tg && a.leaf)); if (hit) gotoPMS(hit.id); else toast('No overall PMS activity is linked to ' + esc(n.id)); } },
-      n.tg ? { icon: '🧱', label: `Site quantities of ${n.tg}`, run: () => gotoQty(n.tg) } : null,
-      n.tg ? { icon: '🔎', label: `Search everything for ${n.tg}`, run: () => openSearch(n.tg) } : null,
-      '-', { icon: '📋', label: 'Copy the activity ID', run: () => navigator.clipboard.writeText(n.id).then(() => toast('Copied ' + esc(n.id))) }]);
+      { icon: '▤', label: 'Show the linked activity in PMS Overall', run: async () => { const acts = await _acts; const hit = [...acts.values()].find(a => a.sca === n.id) || (n.tg && [...acts.values()].find(a => a.tg === n.tg && a.leaf)); if (hit) gotoPMS(hit.id); else toast('No overall PMS activity is linked to ' + esc(n.id)); } },
+      n.tg ? { icon: '▤', label: `Site quantities of ${n.tg}`, run: () => gotoQty(n.tg) } : null,
+      n.tg ? { icon: '⌕', label: `Search everything for ${n.tg}`, run: () => openSearch(n.tg) } : null,
+      '-', { icon: '⧉', label: 'Copy the activity ID', run: () => navigator.clipboard.writeText(n.id).then(() => toast('Copied ' + esc(n.id))) }]);
     tt.render();
     $('#clv').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.level = +b.dataset.l; tt.setLevel(CF.level); tt.render(); };
     $('#cAll').onclick = () => { tt.expandAll(); tt.render(); };

@@ -33,7 +33,7 @@ const RSEC = [['prog', 'Progress & S-curve'], ['act', 'Daily activities'], ['mm'
   document.head.appendChild(st);
 })();
 
-page('rep', 'Reports', '📑', 'Reports', async (v) => {
+page('rep', 'Reports', '≡', 'Reports', async (v) => {
   if (!S.days.length) { v.innerHTML = `<div class="empty">${tr('No daily reports loaded yet. Import a daily PMS file with the Importer first.')}</div>`; return; }
   const b = asOf(), a = S.range ? S.a : b;
   $('#pgSub').innerHTML = `${tr('Period')}: <b class="jd">${jstr(a)}</b>${a !== b ? ` – <b class="jd">${jstr(b)}</b>` : ''} (${D.en(a)}${a !== b ? ' – ' + D.en(b) : ''})`;

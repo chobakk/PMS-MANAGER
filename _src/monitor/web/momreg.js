@@ -154,7 +154,7 @@ async function momRegister(el) {
     <label><input type="checkbox" id="rOpen" ${RF.open ? 'checked' : ''}> open actions</label><label><input type="checkbox" id="rLate" ${RF.late ? 'checked' : ''}> overdue</label>
     <label><input type="checkbox" id="rAtt" ${RF.att ? 'checked' : ''}> with attachments</label><label><input type="checkbox" id="rNoset" ${RF.noset ? 'checked' : ''}> no status yet</label>
     <label><input type="checkbox" id="rDates" ${RF.useDates ? 'checked' : ''}> only the picked dates</label></div>
-    <div class="bar"><input id="rq" placeholder='🔎 words  "phrase"  a OR b  -without  no:  name:  text:  action:' value="${esc(RF.q)}" style="width:340px" title="Search words: safety hse = all the words; &quot;land handover&quot; = the phrase; a OR b; -draft = without; no:0617 only in the number / name; text:... only inside the files; action:... only in the action tables. Persian / Arabic spellings are found together.">
+    <div class="bar"><input id="rq" placeholder='words  "phrase"  a OR b  -without  no:  name:  text:  action:' value="${esc(RF.q)}" style="width:340px" title="Search words: safety hse = all the words; &quot;land handover&quot; = the phrase; a OR b; -draft = without; no:0617 only in the number / name; text:... only inside the files; action:... only in the action tables. Persian / Arabic spellings are found together.">
     <label><input type="checkbox" id="rIn" ${RF.inside ? 'checked' : ''}> inside the files (Word, scans, actions)</label><button class="btn" id="rGo">Search</button>
     <input id="rLive" placeholder="Filter the table ..." value="${esc(RF.live)}" style="width:170px"><span class="sp"></span><span id="rN" class="mut"></span>
     <button class="btn" id="rCsv">⇩ Table (CSV)</button><button class="btn" id="rXl">⇩ Everything (Excel)</button><button class="btn" id="rXs">⇩ Excel of the rows shown</button></div>
@@ -218,7 +218,7 @@ async function momRegister(el) {
 async function momExcel(groups) {
   toast('Preparing the Excel ...');
   let full;
-  try { full = (await api('momfull')).sets.map(rows); } catch (e) { toast('⚠ ' + esc(e.message), 7000); return; }
+  try { full = (await api('momfull')).sets.map(rows); } catch (e) { toast(esc(e.message), 7000); return; }
   const ids = new Set(groups.flatMap(g => g.ids)), byId = new Map();
   groups.forEach(g => g.ids.forEach(i => byId.set(i, g)));
   const fileOf = i => MR.files.get(i) || {};

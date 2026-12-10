@@ -65,22 +65,22 @@ function noteRender() {
   const box = $('#mpNotes'); if (!box) return;
   const L = MAPS.showNotes ? noteList() : [], sig = inkKey() + '|' + JSON.stringify(L) + '|' + (MAPS.noteEd ? MAPS.noteEd.id : '');
   if (sig === _ntSig) return; _ntSig = sig;
-  box.innerHTML = L.map(n => `<div class="nt${MAPS.noteEd && MAPS.noteEd.id === n.id ? ' on' : ''}" data-id="${esc(n.id)}" style="left:${n.x * 100}%;top:${n.y * 100}%;--nc:${esc(n.c || NOTE_COLORS[0])}"><span class="ntp">📝</span><span class="ntt">${esc((n.t || '').split('\n')[0].slice(0, 28))}</span></div>`).join('');
+  box.innerHTML = L.map(n => `<div class="nt${MAPS.noteEd && MAPS.noteEd.id === n.id ? ' on' : ''}" data-id="${esc(n.id)}" style="left:${n.x * 100}%;top:${n.y * 100}%;--nc:${esc(n.c || NOTE_COLORS[0])}"><span class="ntp">✎</span><span class="ntt">${esc((n.t || '').split('\n')[0].slice(0, 28))}</span></div>`).join('');
 }
 function noteClose(keep) {
   const ed = $('#mpNoteEd'); const n = MAPS.noteEd; MAPS.noteEd = null; if (ed) ed.remove();
   if (n && !keep && !(n.t || '').trim()) { const L = noteList(), i = L.findIndex(x => x.id === n.id); if (i >= 0) { L.splice(i, 1); noteSave(); } }   // an empty new note is dropped
-  _ntSig = ''; mapOverlay(); const b = $('#mpNL'); if (b) b.textContent = '📋 My notes (' + noteCount() + ')';
+  _ntSig = ''; mapOverlay(); const b = $('#mpNL'); if (b) b.textContent = 'My notes (' + noteCount() + ')';
 }
 function noteOpen(n) {
   noteClose(true); MAPS.noteEd = n;
   const vp = $('#mpVp'), v = MAPS.v; if (!vp) return;
   const px = v.x + n.x * v.w * v.z, py = v.y + n.y * v.h * v.z;
   const ed = document.createElement('div'); ed.id = 'mpNoteEd'; ed.className = 'mp-ned';
-  ed.innerHTML = `<div class="ned-h"><b>📝 My note</b><span class="mut small">${esc(n.tag ? n.tag + ' · ' : '')}${esc(MAPS.sheet)}${n.at ? ' · ' + esc(n.at.slice(0, 10)) : ''}</span><button class="btn sm" id="ntX" title="Close">✕</button></div>
+  ed.innerHTML = `<div class="ned-h"><b>My note</b><span class="mut small">${esc(n.tag ? n.tag + ' · ' : '')}${esc(MAPS.sheet)}${n.at ? ' · ' + esc(n.at.slice(0, 10)) : ''}</span><button class="btn sm" id="ntX" title="Close">✕</button></div>
     <textarea id="ntT" placeholder="Write a note for yourself … (only you can see it)" spellcheck="false">${esc(n.t || '')}</textarea>
     <div class="ned-f"><span class="ned-sw">${NOTE_COLORS.map(c => `<i data-c="${c}" class="${c === (n.c || NOTE_COLORS[0]) ? 'on' : ''}" style="background:${c}"></i>`).join('')}</span>
-      <button class="btn sm" id="ntDel">🗑 Delete</button><button class="btn sm pri" id="ntOk">Save</button></div>`;
+      <button class="btn sm" id="ntDel">Delete</button><button class="btn sm pri" id="ntOk">Save</button></div>`;
   vp.appendChild(ed);
   const W = ed.offsetWidth || 280, H = ed.offsetHeight || 190;
   ed.style.left = Math.max(6, Math.min((v.W || vp.clientWidth) - W - 6, px + 14)) + 'px'; ed.style.top = Math.max(6, Math.min((v.H || vp.clientHeight) - H - 6, py - 20)) + 'px';
@@ -104,11 +104,11 @@ function noteListView() {
   const rows = [], draw = f => {
     const q = (f || '').toLowerCase().trim(), h = rows.filter(r => !q || (r.n.t + ' ' + (r.n.tag || '') + ' ' + r.s).toLowerCase().includes(q))
       .map(r => `<div class="nl-r" data-s="${esc(r.u)}" data-p="${r.p}" data-id="${esc(r.n.id)}"><i style="background:${esc(r.n.c || NOTE_COLORS[0])}"></i><div><div class="nl-t">${esc((r.n.t || '(empty)').slice(0, 140))}</div><div class="mut small">${esc(r.s)}${r.n.tag ? ' · ' + esc(r.n.tag) : ''} · ${esc((r.n.at || '').slice(0, 10))}</div></div></div>`).join('');
-    $('#nlBody').innerHTML = h || '<div class="mut small" style="padding:10px">No notes yet. Press <b>📝 Note</b>, then click the map where you want to leave one.</div>';
+    $('#nlBody').innerHTML = h || '<div class="mut small" style="padding:10px">No notes yet. Press <b>Note</b>, then click the map where you want to leave one.</div>';
   };
   for (const [k, l] of Object.entries(all)) { const [u, pg] = k.split('_'); const sh = sheetOf(u); for (const n of l) rows.push({ n, u, p: +pg || 1, s: (sh ? sh.t : 'Sheet ' + u) + (+pg > 1 ? ' p' + pg : '') }); }
   rows.sort((a, b) => (b.n.at || '').localeCompare(a.n.at || ''));
-  info.innerHTML = `<div class="mi-h"><b>📋 My notes</b><span class="mut small">${rows.length} · only visible to you</span></div><div class="mi-s"><input id="nlQ" placeholder="search my notes …" style="width:100%"></div><div id="nlBody" class="nl"></div>`;
+  info.innerHTML = `<div class="mi-h"><b>My notes</b><span class="mut small">${rows.length} · only visible to you</span></div><div class="mi-s"><input id="nlQ" placeholder="search my notes …" style="width:100%"></div><div id="nlBody" class="nl"></div>`;
   draw(''); $('#nlQ').oninput = e => draw(e.target.value);
   $('#nlBody').onclick = async e => {
     const r = e.target.closest('.nl-r'); if (!r) return; MAPS.sel = null;
@@ -288,7 +288,7 @@ function mapBind() {
       if (box.w < 0.002 || box.h < 0.002) { MAPS.mark.a = MAPS.mark.b = null; mapOverlay(); return; }
       const t = MAPS.mark.tag, L = mapLocs(); const l = L[t.k] || (L[t.k] = { tag: t.tag, sheet: MAPS.sheet, boxes: [] });
       l.sheet = MAPS.sheet; l.page = MAPS.pageNo; l.boxes.push(box); mapSave();
-      MAPS.mark = null; mapSelect(t, true); toast(`📍 ${esc(t.tag)} marked on sheet ${MAPS.sheet}`);
+      MAPS.mark = null; mapSelect(t, true); toast(`${esc(t.tag)} marked on sheet ${MAPS.sheet}`);
     }
   };
   vp.ondblclick = e => { if (!MAPS.mark && !MAPS.ink.tool) mapFit(); };
@@ -321,7 +321,7 @@ function calStart() {
 function calBanner() {
   const c = MAPS.calib, info = $('#mpInfo'); if (!c || !info) return;
   const r = c.refs[c.pts.length];
-  info.innerHTML = `<div class="mi-h"><b>📐 Place tags from the 3D model</b></div>
+  info.innerHTML = `<div class="mi-h"><b>Place tags from the 3D model</b></div>
     <div class="mi-s">Step ${c.pts.length + 1} of 2 — zoom in and <b>click the centre of ${esc(r.t)}</b> on the sheet.</div>
     <div class="mi-s mut">Model position: E ${r.E.toFixed(1)} · N ${r.N.toFixed(1)}<br>The drawings print E / N beside each equipment, so you can find it by those numbers. Pick the equipment itself, not its label.</div>
     <div class="mi-s"><button class="btn sm" id="calCancel">Cancel</button></div>`;
@@ -338,10 +338,10 @@ function calClick(ev) {
   const cal = calStore(); cal[MAPS.sheet + '_' + MAPS.pageNo] = { cr, ci, tx, ty }; UD.set('mapcal', JSON.stringify(cal));
   MAPS.calib = null; $('#mpVp').classList.remove('marking');
   const n2 = calApply(MAPS.sheet, MAPS.pageNo);
-  toast(`📐 ${n2} tags placed on sheet ${MAPS.sheet} from the 3D model`);
+  toast(`${n2} tags placed on sheet ${MAPS.sheet} from the 3D model`);
   MAPS.showAll = true; const ck = $('#mpAll'); if (ck) ck.checked = true;
   mapOverlay(); if (MAPS.drawList) MAPS.drawList();
-  const info = $('#mpInfo'); if (MAPS.sel) mapSelect(MAPS.sel); else if (info) info.innerHTML = `<div class="mi-s">✔ <b>${n2}</b> tags placed. Check a few against the drawing; if they are off, press <b>📐 Place from model</b> again and click more carefully (zoom in first).</div>`;
+  const info = $('#mpInfo'); if (MAPS.sel) mapSelect(MAPS.sel); else if (info) info.innerHTML = `<div class="mi-s"><b>${n2}</b> tags placed. Check a few against the drawing; if they are off, press <b>Place from model</b> again and click more carefully (zoom in first).</div>`;
 }
 function calApply(sheet, page) {
   const cal = calStore()[sheet + '_' + page]; if (!cal) return 0;
@@ -385,7 +385,7 @@ async function mapOpenSheet(u, page) {
     if (MAPS.drawList) MAPS.drawList();
     $('#mpBusy').classList.remove('hidden');
     try { await mapRender(3200); mapFit(); $('#mpBusy').classList.add('hidden'); }
-    catch (e) { const b = $('#mpBusy'); b.classList.remove('hidden'); b.innerHTML = '⚠ Could not draw the sheet<br><small>' + esc(e && e.message || e) + '</small>'; MAPS.rendered = false; }
+    catch (e) { const b = $('#mpBusy'); b.classList.remove('hidden'); b.innerHTML = 'Could not draw the sheet<br><small>' + esc(e && e.message || e) + '</small>'; MAPS.rendered = false; }
     const pg = $('#mpPage'); if (pg) pg.innerHTML = MAPS.pages > 1 ? Array.from({ length: MAPS.pages }, (_, i) => `<button data-p="${i + 1}" class="${i + 1 === MAPS.pageNo ? 'on' : ''}">p${i + 1}</button>`).join('') : '';
   }
 }
@@ -403,9 +403,9 @@ async function mapSelect(t, keepMark) {
   const PP = MAPS.pos && MAPS.pos[t.k];
   info.innerHTML = `<div class="mi-h"><b>${esc(t.tag)}</b>${units.map(x => `<span class="pill b">Unit ${esc(x)}</span>`).join(' ')}</div>
     ${PP ? `<div class="mi-s mut">3D model: E ${((PP.b[0] + PP.b[2]) / 2).toFixed(1)} · N ${((PP.b[1] + PP.b[3]) / 2).toFixed(1)} · ${(PP.b[2] - PP.b[0]).toFixed(1)} × ${(PP.b[3] - PP.b[1]).toFixed(1)} m</div>` : ''}
-    ${hasBox ? `<div class="mi-s">📍 ${L.auto ? 'Placed from the 3D model on' : 'Marked on'} <b>${esc(sh.t)}</b> (${L.boxes.length} outline${L.boxes.length > 1 ? 's' : ''}) <button class="btn sm" id="miGo">Zoom</button> <button class="btn sm" id="miDel">Remove</button></div>`
-      : u ? `<div class="mi-s warn">On <b>${esc(sh.t)}</b> — its outline is not marked yet. <button class="btn sm pri" id="miMark">✏ Mark on map</button></div>`
-        : `<div class="mi-s warn">No plot-plan sheet loaded for ${units.length ? 'unit ' + esc(units.join(', ')) : 'this tag'}. Pick a sheet above and mark it manually.<br><button class="btn sm pri" id="miMark">✏ Mark on current sheet</button></div>`}
+    ${hasBox ? `<div class="mi-s">${L.auto ? 'Placed from the 3D model on' : 'Marked on'} <b>${esc(sh.t)}</b> (${L.boxes.length} outline${L.boxes.length > 1 ? 's' : ''}) <button class="btn sm" id="miGo">Zoom</button> <button class="btn sm" id="miDel">Remove</button></div>`
+      : u ? `<div class="mi-s warn">On <b>${esc(sh.t)}</b> — its outline is not marked yet. <button class="btn sm pri" id="miMark">Mark on map</button></div>`
+        : `<div class="mi-s warn">No plot-plan sheet loaded for ${units.length ? 'unit ' + esc(units.join(', ')) : 'this tag'}. Pick a sheet above and mark it manually.<br><button class="btn sm pri" id="miMark">Mark on current sheet</button></div>`}
     ${hasBox ? '<div class="mi-s"><button class="btn sm" id="miMore">＋ add another outline</button></div>' : ''}
     <div class="mi-a" id="miDet"><div class="mut small">${acts.length ? 'loading progress …' : 'No activities in the database for this tag.'}</div></div>`;
   if (acts.length) mapDetail(t);
@@ -418,7 +418,7 @@ async function mapSelect(t, keepMark) {
 }
 
 /* ---------------- page ---------------- */
-page('map', '2D Plot Map', '🗺', 'Map', async (v) => {
+page('map', '2D Plot Map', '⌖', 'Map', async (v) => {
   $('#pgSub').textContent = 'Search a tag — the unit plot plan opens and the tag is shown';
   v.innerHTML = `<div class="mp">
     <div class="mp-side">
@@ -428,20 +428,20 @@ page('map', '2D Plot Map', '🗺', 'Map', async (v) => {
 
       <div class="mp-foot"><label class="mp-chk"><input type="checkbox" id="mpAll"> show every marked tag</label>
         <label class="mp-chk"><input type="checkbox" id="mpSN" checked> show my notes</label> <button class="btn sm" id="mpNL"></button> <span id="udState" class="mut small"></span><br>
-        <button class="btn sm" id="mpExp">⬇ Export marks + drawings</button> <button class="btn sm" id="mpImp">⬆ Import</button><input type="file" id="mpFile" accept=".json" class="hidden"></div>
+        <button class="btn sm" id="mpExp">Export marks + drawings</button> <button class="btn sm" id="mpImp">Import</button><input type="file" id="mpFile" accept=".json" class="hidden"></div>
     </div>
     <div class="mp-main">
       <div class="mp-bar"><div class="seg" id="mpSheets">${MAPS.sheets.map(s => `<button data-u="${s.u}" class="${s.u === MAPS.sheet ? 'on' : ''}">${s.t}</button>`).join('')}</div><span id="mpPage" class="seg"></span>
-        <span class="mp-ink"><button class="btn sm" id="mpHand" title="Hand: drag to move the sheet">✋ Hand</button><button class="btn sm" id="mpPen" title="Draw on the map (see-through marker)">✎ Pen</button><button class="btn sm" id="mpRect" title="Drag to draw a rectangle">▭ Box</button><button class="btn sm" id="mpOval" title="Drag to draw a circle or oval">◯ Circle</button><button class="btn sm" id="mpTube" title="Drag from one end to the other to draw a tube / pipe">═ Tube</button><button class="btn sm" id="mpEr" title="Erase strokes">⌫ Eraser</button><button class="btn sm" id="mpNote" title="Leave a private note on the map: click where it belongs">📝 Note</button>
+        <span class="mp-ink"><button class="btn sm" id="mpHand" title="Hand: drag to move the sheet">Hand</button><button class="btn sm" id="mpPen" title="Draw on the map (see-through marker)">Pen</button><button class="btn sm" id="mpRect" title="Drag to draw a rectangle">▭ Box</button><button class="btn sm" id="mpOval" title="Drag to draw a circle or oval">◯ Circle</button><button class="btn sm" id="mpTube" title="Drag from one end to the other to draw a tube / pipe">═ Tube</button><button class="btn sm" id="mpEr" title="Erase strokes">⌫ Eraser</button><button class="btn sm" id="mpNote" title="Leave a private note on the map: click where it belongs">Note</button>
           <span id="mpSw">${['#e8142b', '#2f6db5', '#1f9d55', '#f5a623', '#111111'].map(c => `<i data-c="${c}" style="background:${c}"></i>`).join('')}</span>
           <input type="color" id="mpCol" title="Color"><input type="range" id="mpSz" min="1" max="40" title="Brush size"><span id="mpSzv" class="mut small"></span>
-          <button class="btn sm" id="mpUndo" title="Undo (Ctrl+Z)">↶</button><button class="btn sm" id="mpClr" title="Clear drawings on this sheet">🗑</button></span>
-        <button class="btn sm pri" id="mpCal" title="Click two known tags on this sheet; every tag of the unit is then placed from the 3D model">📐 Place from model</button>
+          <button class="btn sm" id="mpUndo" title="Undo (Ctrl+Z)">↶</button><button class="btn sm" id="mpClr" title="Clear drawings on this sheet">⌫</button></span>
+        <button class="btn sm pri" id="mpCal" title="Click two known tags on this sheet; every tag of the unit is then placed from the 3D model">Place from model</button>
         <span class="mp-z"><button class="btn sm" id="mpIn">＋</button><span id="mpZoom">100%</span><button class="btn sm" id="mpOut">－</button><button class="btn sm" id="mpFit">⤢ Fit</button></span></div>
       <div id="mpVp" class="mp-vp"><div id="mpStage" class="mp-stage"><canvas id="mpCv"></canvas><svg id="mpOv" preserveAspectRatio="none"></svg><div id="mpNotes"></div></div>
         <div id="mpBusy" class="mp-busy hidden">drawing the sheet …</div></div>
     </div>
-    <div class="mp-right">      <div id="mpInfo" class="mp-info"><div class="mut small" style="padding:10px">Pick a tag from the list on the left (or search it): its full database detail appears here. If the tag has no outline on the sheet yet, mark it once with <b>✏ Mark on map</b>.</div></div></div></div>`;
+    <div class="mp-right">      <div id="mpInfo" class="mp-info"><div class="mut small" style="padding:10px">Pick a tag from the list on the left (or search it): its full database detail appears here. If the tag has no outline on the sheet yet, mark it once with <b>Mark on map</b>.</div></div></div></div>`;
   MAPS.hist = null; MAPS.inks = null; MAPS.locs = null; MAPS.notes = null; MAPS.tags = null; _ntSig = ''; MAPS.noteEd = null; inkPrefsLoad();   // the signed-in person's own save file
   const vp = $('#mpVp'); MAPS.rendered = false;
   mapBind();
@@ -449,7 +449,7 @@ page('map', '2D Plot Map', '🗺', 'Map', async (v) => {
   $('#mpPage').onclick = e => { const b = e.target.closest('button'); if (b) { MAPS.rendered = false; mapOpenSheet(MAPS.sheet, +b.dataset.p).then(mapOverlay); } };
   const sync = () => { $('#mpCol').value = MAPS.ink.color; $('#mpSz').value = MAPS.ink.size; $('#mpSzv').textContent = MAPS.ink.size + 'px'; $$('#mpSw i').forEach(i => i.classList.toggle('on', i.dataset.c === MAPS.ink.color)); };
   sync(); inkTool(MAPS.ink.tool); if (MAPS.ink.tool) inkTool(MAPS.ink.tool);
-  $('#mpNote').onclick = () => inkTool('note'); $('#mpNL').textContent = '📋 My notes (' + noteCount() + ')'; $('#mpNL').onclick = noteListView;
+  $('#mpNote').onclick = () => inkTool('note'); $('#mpNL').textContent = 'My notes (' + noteCount() + ')'; $('#mpNL').onclick = noteListView;
   $('#mpSN').onchange = e => { MAPS.showNotes = e.target.checked; _ntSig = ''; mapOverlay(); }; UD.status(UD.state);
   $('#mpNotes').onmousedown = e => { const t = e.target.closest('.nt'); if (!t) return; e.stopPropagation(); e.preventDefault(); const n = noteList().find(x => x.id === t.dataset.id); if (n) noteOpen(n); };
   for (const [k, id] of Object.entries(INK_BTN)) if (k !== 'note') $(id).onclick = () => inkTool(k);
@@ -463,14 +463,14 @@ page('map', '2D Plot Map', '🗺', 'Map', async (v) => {
   $('#mpAll').checked = MAPS.showAll; $('#mpAll').onchange = e => { MAPS.showAll = e.target.checked; mapOverlay(); };
   $('#mpExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ locs: mapLocs(), ink: inkAll(), notes: noteAll() }, null, 1)], { type: 'application/json' })); a.download = 'plot-map-marks.json'; a.click(); };
   $('#mpImp').onclick = () => $('#mpFile').click();
-  $('#mpFile').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (j.locs || j.ink || j.notes) { Object.assign(mapLocs(), j.locs || {}); Object.assign(inkAll(), j.ink || {}); Object.assign(noteAll(), j.notes || {}); inkSave(); noteSave(); } else Object.assign(mapLocs(), j); mapSave(); MAPS.tags = null; await mapTags(); mapOverlay(); toast('✔ Marks imported'); } catch (x) { toast('Not a valid marks file'); } };
+  $('#mpFile').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (j.locs || j.ink || j.notes) { Object.assign(mapLocs(), j.locs || {}); Object.assign(inkAll(), j.ink || {}); Object.assign(noteAll(), j.notes || {}); inkSave(); noteSave(); } else Object.assign(mapLocs(), j); mapSave(); MAPS.tags = null; await mapTags(); mapOverlay(); toast('Marks imported'); } catch (x) { toast('Not a valid marks file'); } };
   // search box
   const q = $('#mpQ'), sug = $('#mpSug'); let cur = [], hi = 0;
   const show = () => {
     cur = mapSuggest(q.value);
     if (!q.value.trim()) { sug.classList.add('hidden'); return; }
     hi = 0; sug.classList.remove('hidden');
-    sug.innerHTML = cur.length ? cur.map((x, i) => { const l = mapLocs()[x.e.k]; return `<div class="sg${i === 0 ? ' hi' : ''}" data-i="${i}"><b>${esc(x.e.tag)}</b><span class="mut">${[...x.e.units].map(u => 'U' + esc(u)).join(' ')}</span>${l ? '<span class="pill g">📍</span>' : ''}</div>`; }).join('')
+    sug.innerHTML = cur.length ? cur.map((x, i) => { const l = mapLocs()[x.e.k]; return `<div class="sg${i === 0 ? ' hi' : ''}" data-i="${i}"><b>${esc(x.e.tag)}</b><span class="mut">${[...x.e.units].map(u => 'U' + esc(u)).join(' ')}</span>${l ? '<span class="pill g">⌖</span>' : ''}</div>`; }).join('')
       : '<div class="sg mut">No tag matches — check the spelling</div>';
   };
   const pick = i => { const x = cur[i]; if (!x) return; sug.classList.add('hidden'); q.value = ''; drawList(); mapSelect(x.e); };
@@ -488,7 +488,7 @@ page('map', '2D Plot Map', '🗺', 'Map', async (v) => {
       const us = [...e.units]; if (only && !us.includes(MAPS.sheet)) continue;
       if (f && !(mkey(e.tag).includes(mkey(f)) || smartMatch(e.tag + ' ' + us.join(' '), f))) continue;
       const u = us[0] || 'none'; if (u !== g) { g = u; h += `<div class="ml-g">${u === 'none' ? 'No unit' : 'Unit ' + esc(u)}${u !== 'none' && !sheetOf(u) ? ' <span class="mut">· no sheet</span>' : ''}</div>`; }
-      h += `<div class="ml-r${MAPS.sel === e ? ' on' : ''}" data-k="${esc(e.k)}"><b>${esc(e.tag)}</b>${L[e.k] ? '<span class="pill g">📍</span>' : ''}<span class="mut">${e.acts.length || ''}</span></div>`; n++;
+      h += `<div class="ml-r${MAPS.sel === e ? ' on' : ''}" data-k="${esc(e.k)}"><b>${esc(e.tag)}</b>${L[e.k] ? '<span class="pill g">⌖</span>' : ''}<span class="mut">${e.acts.length || ''}</span></div>`; n++;
     }
     $('#mpCnt').textContent = n + ' tags'; $('#mpList').innerHTML = h || '<div class="mut small" style="padding:10px">No tag matches.</div>';
   };

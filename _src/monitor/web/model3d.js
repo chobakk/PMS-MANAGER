@@ -176,7 +176,7 @@ async function m3dEnsureUnit(u) {
   if (!M3.detOn || !M3.UN.includes(u) || M3.det[u] || M3.detFail[u] || M3.detBusy === u) return;
   M3.detBusy = u; m3dStatus(`loading the full-detail model of unit ${u} …`);
   try {
-    const r = await fetch('/m3ddata/' + u + '.bin'); if (!r.ok) { M3.detFail[u] = await r.text(); m3dStatus(`⚠ full-detail data for unit ${u} not found`); $('#m3Stat') && ($('#m3Stat').title = M3.detFail[u]); return; }
+    const r = await fetch('/m3ddata/' + u + '.bin'); if (!r.ok) { M3.detFail[u] = await r.text(); m3dStatus(`full-detail data for unit ${u} not found`); $('#m3Stat') && ($('#m3Stat').title = M3.detFail[u]); return; }
     const buf = await r.arrayBuffer(), dv = new DataView(buf), hl = dv.getUint32(4, true), hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), p4 = x => (x + 3) & ~3;
     let off = p4(8 + hl); const n = hdr.nPrim;
     const tag = hdr.tag32 ? new Uint32Array(buf, off, n) : new Uint16Array(buf, off, n); off += p4(n * (hdr.tag32 ? 4 : 2)); const kind = new Uint8Array(buf, off, n); off += p4(n);
@@ -194,14 +194,14 @@ async function m3dEnsureUnit(u) {
     gl.bindVertexArray(null);
     if (gl.getError() === gl.OUT_OF_MEMORY) {         // too big for this PC's graphics memory: keep the boxes
       gl.deleteVertexArray(vao); [b1, b2, b3].forEach(b => gl.deleteBuffer(b)); M3.detFail[u] = 'graphics memory';
-      return m3dStatus(`⚠ unit ${u} is too big for this PC's graphics memory (${(I / 3 / 1e6).toFixed(0)} M triangles) — showing boxes`);
+      return m3dStatus(`unit ${u} is too big for this PC's graphics memory (${(I / 3 / 1e6).toFixed(0)} M triangles) — showing boxes`);
     }
     // one unit in memory at a time: a big unit is 10-25 M triangles
     M3.detOrder = M3.detOrder.filter(x => x !== u); M3.detOrder.push(u);
     while (M3.detOrder.length > 1) { const old = M3.detOrder.shift(), d = M3.det[old]; if (d) { gl.deleteVertexArray(d.vao); d.bufs.forEach(b => gl.deleteBuffer(b)); delete M3.det[old]; } }
     M3.det[u] = { vao, n: I, tris: I / 3, bufs: [b1, b2, b3], sh, q };
     m3dStatus(`full detail: unit ${u} · ${(I / 3 / 1e6).toFixed(2)} M triangles`); m3dDraw(false);
-  } catch (e) { m3dStatus('⚠ ' + (e && e.message || e)); } finally { M3.detBusy = null; }
+  } catch (e) { m3dStatus((e && e.message || e)); } finally { M3.detBusy = null; }
 }
 function m3dLabels() {            // equipment / structure tags worth a name on the plan, biggest first
   if (M3.lab) return M3.lab; const d = M3.data, out = [], known = new Set(MAPS.tags.map(x => x.k));     // only the tags of the database (instruments etc. stay unnamed)
@@ -302,7 +302,7 @@ function m3dPivot(box) {      // the camera now orbits around this tag (centre o
 function m3dFocusUI() {       // the floating Focus button over the 3D view
   const b = $('#m3Focus'); if (!b) return; const has = M3.sel >= 0 && M3.data; b.classList.toggle('hidden', !has); if (!has) return;
   $('#m3FocTxt').textContent = M3.data.meta.tags[M3.sel].t; const f = $('#m3FocBtn'); f.classList.toggle('on', !!M3.focus);
-  f.textContent = M3.focus ? '🎯 Focused — drag to orbit around it' : '🎯 Focus on this tag'; $('#m3FocOff').classList.toggle('hidden', !M3.focus);
+  f.textContent = M3.focus ? 'Focused — drag to orbit around it' : 'Focus on this tag'; $('#m3FocOff').classList.toggle('hidden', !M3.focus);
   const vp = $('#m3cv'); if (vp) vp.parentElement.style.cursor = M3.focus ? 'move' : 'grab';
 }
 function m3dFocus(on) {       // on: fly to the selected tag and orbit around it (pan is locked); off: free camera again
@@ -322,7 +322,7 @@ function m3dSelectTag(t, fly) {
   const units = [...t.units], pp = MAPS.pos && MAPS.pos[t.k], bx = M3.sel >= 0 ? d.tb[M3.sel] : null;
   $('#m3Info').innerHTML = `<div class="mi-h"><b>${esc(t.tag)}</b>${units.map(x => `<span class="pill b">Unit ${esc(x)}</span>`).join(' ')}</div>
     ${bx ? `<div class="mi-s mut">3D model: E ${((bx[0] + bx[3]) / 2 + M3.org[0]).toFixed(1)} · N ${((bx[1] + bx[4]) / 2 + M3.org[1]).toFixed(1)} · elev ${(bx[2] + M3.org[2]).toFixed(1)}–${(bx[5] + M3.org[2]).toFixed(1)} m · ${(bx[3] - bx[0]).toFixed(1)} × ${(bx[4] - bx[1]).toFixed(1)} × ${(bx[5] - bx[2]).toFixed(1)} m</div>` : '<div class="mi-s warn">This tag is not in the 3D model.</div>'}
-    <div class="mi-s"><button class="btn sm" id="m3Go">⌖ Zoom to it</button> <button class="btn sm" id="m3Plan">${M3.mode === '2d' ? '🗺 Open the PDF plot plan' : '📐 Show on the 2D plan'}</button></div>
+    <div class="mi-s"><button class="btn sm" id="m3Go">⌖ Zoom to it</button> <button class="btn sm" id="m3Plan">${M3.mode === '2d' ? 'Open the PDF plot plan' : 'Show on the 2D plan'}</button></div>
     <div class="mi-a" id="miDet"><div class="mut small">${t.acts.length ? 'loading progress …' : 'No activities in the database for this tag.'}</div></div>`;
   $('#m3Go').onclick = () => bx && m3dFly(bx, M3.cam.ortho); $('#m3Plan').onclick = () => { location.hash = M3.mode === '2d' ? '#map' : '#p2d'; };
   if (t.acts.length) mapDetail(t);
@@ -368,9 +368,9 @@ async function m3dPage(v, mode) {
     </div>
     <div class="mp-main">
       <div class="mp-bar"><select id="m3Units" title="Unit"><option value="">All units</option></select>
-        ${mode === '2d' ? '' : '<div class="seg" id="m3View"><button data-v="persp" class="on">3D</button><button data-v="top">Top (plan)</button></div><button class="btn sm" id="m3Hand" title="Hand: drag moves the model instead of turning it">✋ Hand</button>'}
+        ${mode === '2d' ? '' : '<div class="seg" id="m3View"><button data-v="persp" class="on">3D</button><button data-v="top">Top (plan)</button></div><button class="btn sm" id="m3Hand" title="Hand: drag moves the model instead of turning it">Hand</button>'}
         <span class="mp-ink"><label class="mp-chk" title="Real shapes of the unit (loaded when you open a unit or a tag)"><input type="checkbox" id="m3Det" ${M3.detOn ? 'checked' : ''}> Full detail</label><span id="m3Stat" class="mut small"></span><label class="mp-chk" title="Colour every object by its PMS actual on the report date"><input type="checkbox" id="m3Prog" ${M3.colr ? 'checked' : ''}> <b>Progress</b></label><span id="m3Leg" class="m3leg${M3.colr ? '' : ' hidden'}"><i style="background:#29a84d"></i>Done 100%<i style="background:#2973e0"></i>In progress<i style="background:#f7c71a"></i>Not started<i style="background:#cdd0d4"></i>No PMS</span><label class="mp-chk"><input type="checkbox" class="m3l" data-i="0" checked> Equipment</label><label class="mp-chk"><input type="checkbox" class="m3l" data-i="2" checked> Structures</label><label class="mp-chk"><input type="checkbox" class="m3l" data-i="1" checked> Foundations</label><label class="mp-chk"><input type="checkbox" class="m3l" data-i="3" checked> Pipes</label></span></div>
-      <div class="mp-vp" style="cursor:grab"><canvas id="m3cv" style="width:100%;height:100%;display:block"></canvas><canvas id="m3ov" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas><div id="m3Focus" class="m3focus hidden"><button id="m3FocBtn" class="btn" title="Fly to the selected tag and orbit around it (Esc releases)"></button><button id="m3FocOff" class="btn sm hidden" title="Free camera again (Esc)">✖ Release</button><b id="m3FocTxt"></b></div><div id="m3Tip" class="m3tip hidden"></div><div id="m3Busy" class="mp-busy">loading the 3D model …</div></div>
+      <div class="mp-vp" style="cursor:grab"><canvas id="m3cv" style="width:100%;height:100%;display:block"></canvas><canvas id="m3ov" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas><div id="m3Focus" class="m3focus hidden"><button id="m3FocBtn" class="btn" title="Fly to the selected tag and orbit around it (Esc releases)"></button><button id="m3FocOff" class="btn sm hidden" title="Free camera again (Esc)">Release</button><b id="m3FocTxt"></b></div><div id="m3Tip" class="m3tip hidden"></div><div id="m3Busy" class="mp-busy">loading the 3D model …</div></div>
     </div>
     <div class="mp-right"><div id="m3Info" class="mp-info"><div class="mut small" style="padding:10px">${mode === '2d' ? 'Drag to move · wheel to zoom · arrow keys move, + / − zoom, 0 shows all · click an object or pick a tag in the list. Tag names appear as you zoom in; the grid shows plant coordinates (E / N, metres).' : 'Drag to rotate · right-drag or Shift-drag to move · wheel zooms to the mouse · arrow keys move (Shift: turn), + / − zoom, 0 shows all · click an object (or pick a tag in the list) to see it. <b>Top (plan)</b> gives an automatic 2D plan from the model.'}</div></div></div></div>`;
   try {
@@ -381,17 +381,17 @@ async function m3dPage(v, mode) {
     M3.all = all; m3dStop(); const c0 = M3.cam; if (mode === '2d') { c0.ortho = true; c0.pitch = 1.5; c0.yaw = 0; } else { c0.ortho = false; if (c0.pitch > 1.2) c0.pitch = 0.75; }
     m3dFly(all, mode === '2d');
     $('#m3Busy').classList.add('hidden');
-  } catch (e) { $('#m3Busy').innerHTML = '⚠ The 3D view could not start<br><small>' + esc(e && e.message || e) + '</small>'; return; }
+  } catch (e) { $('#m3Busy').innerHTML = 'The 3D view could not start<br><small>' + esc(e && e.message || e) + '</small>'; return; }
   const cv = $('#m3cv'); let drag = null;
   new ResizeObserver(() => m3dResize()).observe(cv.parentElement);
   cv.addEventListener('webglcontextlost', e => {     // the graphics driver gave up (usually a too-big unit): say so, never a blank view
     e.preventDefault(); const u = M3.detOrder[M3.detOrder.length - 1]; if (u) M3.detFail[u] = 'graphics memory';
     M3.det = {}; M3.detOrder = []; M3.gl = null;
-    const b = $('#m3Busy'); if (b) { b.innerHTML = `⚠ The graphics card ran out of memory${u ? ' on the full detail of unit ' + esc(u) : ''} — restarting the view …`; b.classList.remove('hidden'); }
+    const b = $('#m3Busy'); if (b) { b.innerHTML = `The graphics card ran out of memory${u ? ' on the full detail of unit ' + esc(u) : ''} — restarting the view …`; b.classList.remove('hidden'); }
   });
   cv.addEventListener('webglcontextrestored', () => {
     if (!$('#m3cv')) return; cv.width = 1; m3dInit(cv); m3dStatUpload(); m3dResize(); $('#m3Busy').classList.add('hidden');
-    m3dStatus('⚠ full detail of that unit is off on this PC: not enough graphics memory'); m3dDraw(false);
+    m3dStatus('full detail of that unit is off on this PC: not enough graphics memory'); m3dDraw(false);
   });
   cv.onmousedown = e => { m3dStop(); drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey || M3.mode === '2d' || M3.hand, moved: false }; M3.dragging = 1; e.preventDefault(); };
   window.onmousemove = e => {
@@ -431,7 +431,7 @@ async function m3dPage(v, mode) {
     m3dStatus(''); if (M3.detOn) { if (u) m3dEnsureUnit(u); else m3dStatus('pick a unit or a tag'); } m3dDraw(false); };
   $('#m3Prog').onchange = async e => {
     M3.colr = e.target.checked; $('#m3Leg').classList.toggle('hidden', !M3.colr);
-    if (M3.colr) { m3dStatus('reading the PMS …'); try { const r = await m3dProgress(); if (!$('#m3cv')) return; m3dStatUpload(); m3dStatus(`PMS ${jstr(r.d)}: ${r.c[3]} done · ${r.c[2]} in progress · ${r.c[1]} not started`); } catch (x) { m3dStatus('⚠ ' + (x && x.message || x)); } }
+    if (M3.colr) { m3dStatus('reading the PMS …'); try { const r = await m3dProgress(); if (!$('#m3cv')) return; m3dStatUpload(); m3dStatus(`PMS ${jstr(r.d)}: ${r.c[3]} done · ${r.c[2]} in progress · ${r.c[1]} not started`); } catch (x) { m3dStatus((x && x.message || x)); } }
     else m3dStatus(''); m3dDraw(false);
   };
   if (M3.colr) $('#m3Prog').onchange({ target: $('#m3Prog') });
@@ -449,5 +449,5 @@ async function m3dPage(v, mode) {
   $('#m3List').onclick = e => { const r = e.target.closest('.ml-r'); if (!r) return; if (r.dataset.i) return m3dSelectModelTag(+r.dataset.i, -1, true); const t = MAPS.tags.find(x => x.k === r.dataset.k); if (t) m3dSelectTag(t, true); };
   m3dList(); if (MAPS.sel && M3.data.byKey.has(MAPS.sel.k)) m3dSelectTag(MAPS.sel, true);
 }
-page('m3d', '3D Model', '🧊', 'Map', v => m3dPage(v, '3d'));
-page('p2d', '2D Plan (from model)', '📐', 'Map', v => m3dPage(v, '2d'));
+page('m3d', '3D Model', '◇', 'Map', v => m3dPage(v, '3d'));
+page('p2d', '2D Plan (from model)', '◇', 'Map', v => m3dPage(v, '2d'));

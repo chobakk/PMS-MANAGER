@@ -1,73 +1,59 @@
 <!doctype html><html><head><meta charset="utf-8"><title>PMS MANAGER</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#e8eefb;background:#08101e}
-body{background:radial-gradient(1200px 700px at 15% 10%,#16345c 0%,transparent 60%),radial-gradient(900px 600px at 90% 95%,#1b2f66 0%,transparent 55%),linear-gradient(135deg,#08101e,#0d1f3b)}
-.grid{position:fixed;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
-.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;pointer-events:none;animation:drift 22s ease-in-out infinite}
-.o1{width:520px;height:520px;background:#1f6feb;left:8%;top:12%}
-.o2{width:460px;height:460px;background:#14b8a6;right:6%;top:42%;animation-delay:-7s;opacity:.4}
-.o3{width:420px;height:420px;background:#7c3aed;left:46%;top:-8%;animation-delay:-13s;opacity:.4}
-@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,40px) scale(1.12)}66%{transform:translate(-50px,70px) scale(.92)}}
+:root{--bg:#0e141d;--panel:#151d29;--field:#0b1119;--line:rgba(230,236,245,.09);--line2:rgba(230,236,245,.16);--tx:#e6ebf2;--tx2:#9ba8b9;--mut:#6d7b8d;--acc:#2f6fd0;--ease:cubic-bezier(.2,.7,.2,1)}
+html,body{height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:var(--tx);background:var(--bg)}
 .screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:auto}
 .screen.on{display:flex}
 #wait .sub{font-size:16px}
 /* login */
-.card{width:420px;padding:38px 36px 30px;border-radius:24px;background:linear-gradient(160deg,rgba(26,44,78,.82),rgba(14,27,50,.88));border:1px solid rgba(120,160,230,.28);
-  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 80px rgba(31,111,235,.18),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(14px);animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.card{width:400px;padding:32px 32px 24px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.35);animation:rise .3s var(--ease) both}
 .card.wide{width:520px}
-@keyframes rise{from{opacity:0;transform:translateY(34px) scale(.97)}to{opacity:1;transform:none}}
-.logo{display:block;height:96px;margin:0 auto 14px;background:#fff;border-radius:14px;padding:6px 10px}
-h1{font-size:27px;font-weight:700;text-align:center;letter-spacing:.2px}
-.sub{text-align:center;color:#8fa6c4;font-size:13.5px;margin:6px 0 26px;line-height:1.45}
-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#7f97b8;margin:0 0 6px 2px;text-transform:uppercase}
-.in{width:100%;height:46px;border-radius:12px;border:1px solid #2a4468;background:#0b172b;color:#fff;font-size:15px;padding:0 14px;outline:none;transition:.2s;margin-bottom:16px}
-.in:focus{border-color:#3b82f6;box-shadow:0 0 0 4px rgba(59,130,246,.22);background:#0d1c35}
-.row{display:flex;align-items:center;gap:8px;color:#b8c7dc;font-size:13.5px;margin:2px 0 6px;cursor:pointer;user-select:none;text-transform:none;letter-spacing:0;font-weight:400}
-.row input{accent-color:#3b82f6;width:16px;height:16px}
-.err{min-height:22px;color:#ff8f8f;font-size:13px;margin:6px 2px 10px;white-space:pre-wrap}
-.btn{position:relative;width:100%;height:50px;border:0;border-radius:25px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;overflow:hidden;
-  background:linear-gradient(90deg,#1f6feb,#14aac8);box-shadow:0 10px 28px rgba(31,111,235,.4);transition:.2s;margin-top:6px}
-.btn:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(31,111,235,.55);filter:brightness(1.08)}
-.btn:active{transform:translateY(0)}
-.btn:disabled{filter:grayscale(.6) brightness(.8);cursor:default;transform:none}
-.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.4s infinite}
-@keyframes shine{0%{left:-60%}60%,100%{left:140%}}
-.btn.alt{background:#16243d;box-shadow:none;border:1px solid #2a4468}
-.btn.alt::after{display:none}
-.foot{display:flex;justify-content:space-between;margin-top:20px;font-size:12px;color:#6b83a6}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.logo{display:block;height:88px;margin:0 auto 16px;background:#fff;border-radius:10px;padding:6px 10px}
+h1{font-size:24px;font-weight:600;text-align:center}
+.sub{text-align:center;color:var(--tx2);font-size:14px;margin:4px 0 24px;line-height:1.45}
+label{display:block;font-size:13px;font-weight:500;color:var(--tx2);margin:0 0 6px 2px}
+.in{width:100%;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--field);color:var(--tx);font-size:15px;padding:0 12px;outline:none;transition:border-color .15s,box-shadow .15s;margin-bottom:16px}
+.in:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,111,208,.25)}
+.row{display:flex;align-items:center;gap:8px;color:var(--tx2);font-size:14px;margin:0 0 4px;cursor:pointer;user-select:none;font-weight:400}
+.row input{accent-color:var(--acc);width:16px;height:16px}
+.err{min-height:20px;color:#f08a8a;font-size:13px;margin:4px 2px 8px;white-space:pre-wrap}
+.btn{width:100%;height:44px;border:0;border-radius:10px;color:#fff;font:inherit;font-size:15px;font-weight:500;cursor:pointer;background:var(--acc);transition:background-color .15s,transform .1s;margin-top:4px}
+.btn:hover{background:#3a7ade}
+.btn:active{transform:scale(.99)}
+.btn:focus-visible,.tile:focus-visible{outline:2px solid #7fa8e8;outline-offset:2px}
+.btn:disabled{background:#2a3a52;color:var(--tx2);cursor:default;transform:none}
+.btn.alt{background:transparent;border:1px solid var(--line2);color:var(--tx)}
+.btn.alt:hover{background:rgba(230,236,245,.05)}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:20px;font-size:12px;color:var(--mut)}
 /* home */
-#home{align-items:flex-start;padding:54px 6vw 40px}
-.wrap{width:100%;max-width:1180px;margin:0 auto}
-.hello{color:#8fa6c4;font-size:16px;animation:rise .6s both}
-.name{font-size:42px;font-weight:800;letter-spacing:.3px;margin:2px 0 8px;animation:rise .6s .06s both;background:linear-gradient(90deg,#fff,#9cc2ff);-webkit-background-clip:text;color:transparent}
-.hint{color:#8fa6c4;font-size:15px;margin-bottom:34px;animation:rise .6s .12s both}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:26px}
-.tile{position:relative;display:flex;gap:22px;padding:26px 26px 22px;border-radius:22px;cursor:pointer;min-height:196px;text-align:left;font:inherit;color:inherit;
-  background:linear-gradient(160deg,rgba(26,44,78,.78),rgba(14,27,50,.88));border:1px solid rgba(120,160,230,.22);backdrop-filter:blur(10px);
-  box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;animation:rise .65s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
-.tile::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at 0% 0%,var(--c1),transparent 70%);opacity:.14;transition:.3s}
-.tile:hover,.tile:focus{transform:translateY(-8px);border-color:var(--c1);box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 50px -6px var(--c1);outline:0}
-.tile:hover::before{opacity:.32}
+#home{align-items:flex-start;padding:56px 6vw 40px}
+.wrap{width:100%;max-width:1180px;margin:0 auto;animation:rise .3s var(--ease) both}
+.name{font-size:32px;font-weight:600;margin:0 0 4px}
+.hint{color:var(--tx2);font-size:15px;margin-bottom:32px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:24px}
+.tile{display:flex;gap:20px;padding:24px;border-radius:16px;cursor:pointer;min-height:184px;text-align:left;font:inherit;color:inherit;
+  background:var(--panel);border:1px solid var(--line);transition:border-color .15s,background-color .15s}
+.tile:hover{border-color:var(--line2);background:#18212f}
 .tile:disabled{cursor:default}
-.ic{flex:none;width:76px;height:76px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 26px -6px var(--c1);position:relative}
-.ic svg{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.tx{position:relative;display:flex;flex-direction:column;min-width:0;flex:1}
-.tt{font-size:22px;font-weight:700;margin-bottom:8px}
-.br{font-size:15px;color:#d4dff2;line-height:1.45}
-.inf{font-size:13px;color:#7f97b8;margin-top:8px;line-height:1.45}
-.go{margin-top:auto;align-self:flex-end;padding:9px 20px;border-radius:20px;font-weight:700;font-size:14px;background:linear-gradient(90deg,var(--c1),var(--c2));transition:.25s;box-shadow:0 8px 20px -6px var(--c1)}
-.tile:hover .go{padding-right:28px}
+.ic{flex:none;width:56px;height:56px;border-radius:12px;display:grid;place-items:center;background:rgba(230,236,245,.05);border:1px solid var(--line)}
+.ic svg{width:28px;height:28px;fill:none;stroke:var(--c1);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.tt{font-size:20px;font-weight:600;margin-bottom:8px}
+.br{font-size:15px;color:var(--tx);line-height:1.45}
+.inf{font-size:13px;color:var(--tx2);margin-top:8px;line-height:1.45}
+.go{margin-top:auto;align-self:flex-end;padding:8px 16px;border-radius:10px;font-weight:500;font-size:14px;color:var(--tx);border:1px solid var(--line2);transition:background-color .15s,border-color .15s}
+.tile:hover .go{background:var(--acc);border-color:var(--acc);color:#fff}
 #home .err{margin-top:20px}
-.ver{position:fixed;right:16px;bottom:10px;font-size:12px;color:#5f7798}
+.ver{position:fixed;right:16px;bottom:12px;font-size:12px;color:var(--mut)}
 </style></head><body>
-<div class="grid"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
 
 <div id="wait" class="screen on"><div class="sub">Looking for the database ...</div></div>
 
 <div id="login" class="screen"><form class="card" onsubmit="return go('login')">
   <img class="logo" src="%%LOGO%%" alt="Soleh Iran">
-  <h1>Welcome back</h1><div class="sub">Sign in to PMS MANAGER</div>
+  <h1>PMS MANAGER</h1><div class="sub">Sign in with your account</div>
   <label for="u">Username</label><input id="u" class="in" autocomplete="username" spellcheck="false">
   <label for="p">Password</label><input id="p" class="in" type="password" autocomplete="current-password">
   <label class="row"><input id="rem" type="checkbox"> Remember me on this PC</label>
@@ -95,13 +81,13 @@ label{display:block;font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:
 </div></div>
 
 <div id="home" class="screen"><div class="wrap">
-  <div class="hello">Welcome back,</div><div class="name" id="nm"></div>
+  <div class="name" id="nm"></div>
   <div class="hint">Choose where you want to work.</div>
   <div class="tiles">
-    <button class="tile" style="--c1:#1f8bff;--c2:#22d3ee" onclick="open_(this,'monitor')"><div class="ic"><svg viewBox="0 0 48 48"><path d="M4 24c5-9 12-13 20-13s15 4 20 13c-5 9-12 13-20 13S9 33 4 24z"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="2.5"/></svg></div>
-      <div class="tx"><div class="tt">Site Monitor</div><div class="br">Daily view of your database for site and construction teams.</div><div class="inf">Progress, plot map, charts, documents and daily reports.</div><div class="go">Open &rarr;</div></div></button>
-    <button class="tile" style="--c1:#2fb344;--c2:#94d82d;animation-delay:.1s" onclick="open_(this,'importer')"><div class="ic"><svg viewBox="0 0 48 48"><path d="M24 6v24M14 22l10 10 10-10"/><path d="M8 40h32"/></svg></div>
-      <div class="tx"><div class="tt">Importer</div><div class="br">Loads your Excel, P6, Word and PowerPoint files into your database.</div><div class="inf">Preview, undo, search and export.</div><div class="go">Open &rarr;</div></div></button>
+    <button class="tile" style="--c1:#5b9cf0" onclick="open_(this,'monitor')"><div class="ic"><svg viewBox="0 0 48 48"><path d="M4 24c5-9 12-13 20-13s15 4 20 13c-5 9-12 13-20 13S9 33 4 24z"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="2.5"/></svg></div>
+      <div class="tx"><div class="tt">Site Monitor</div><div class="br">Daily view of your database for site and construction teams.</div><div class="inf">Progress, plot map, charts, documents and daily reports.</div><div class="go">Open</div></div></button>
+    <button class="tile" style="--c1:#5cc28a" onclick="open_(this,'importer')"><div class="ic"><svg viewBox="0 0 48 48"><path d="M24 6v24M14 22l10 10 10-10"/><path d="M8 40h32"/></svg></div>
+      <div class="tx"><div class="tt">Importer</div><div class="br">Loads your Excel, P6, Word and PowerPoint files into your database.</div><div class="inf">Preview, undo, search and export.</div><div class="go">Open</div></div></button>
   </div>
   <div class="err" role="alert"></div>
 </div><div class="ver">PMS MANAGER %%VER%%</div></div>
@@ -119,7 +105,7 @@ function go(f){
   if(f==='login')post('login',$('u').value,$('p').value,$('rem').checked?'1':'0'); else post('first',$('fu').value,$('f1').value);
   return false;
 }
-function open_(b,k){busy(b);b.querySelector('.go').textContent='Opening ...';post('open',k);}
+function open_(b,k){busy(b);b.querySelector('.go').textContent='Opening';post('open',k);}
 function hostMsg(m){
   idle();
   switch(m.t){

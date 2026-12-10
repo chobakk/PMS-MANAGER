@@ -29,7 +29,7 @@ function ensureLogin(force) {
     if (s.in && !s.must && !force) { S.user = s; showUserChip(); resolve(); return; }
     const done = (u) => { S.user = u; const el = $('#login'); if (el) el.remove(); showUserChip(); resolve(); };
     const askChange = (old) => {
-      const el = loginBox(`<div class="lgs2">Welcome. For your safety choose a new password now (at least 6 characters).</div>
+      const el = loginBox(`<div class="lgs2">Choose a new password now (at least 6 characters).</div>
         <div class="f"><span>Old password</span><input id="lgOld" type="password" value="${esc(old || '')}"></div>
         <div class="f"><span>New password</span><input id="lgNew" type="password"></div>
         <div class="f"><span>Repeat the new password</span><input id="lgNew2" type="password"></div>
@@ -60,7 +60,7 @@ function ensureLogin(force) {
       try {
         const r = await api('login', { user: $('#lgU', el).value, pw }, { nocache: true, post: 'user=' + encodeURIComponent($('#lgU', el).value) + '&pw=' + encodeURIComponent(pw) + ($('#lgRem', el).checked ? '&remember=1' : '') });
         if (r.must) askChange(pw); else done(r);
-      } catch (e) { $('#lgMsg', el).textContent = '⚠ ' + e.message; $('#lgP', el).value = ''; $('#lgP', el).focus(); }
+      } catch (e) { $('#lgMsg', el).textContent = e.message; $('#lgP', el).value = ''; $('#lgP', el).focus(); }
       $('#lgGo', el).disabled = false;
     };
     $('#lgGo', el).onclick = go;
@@ -72,7 +72,7 @@ function showUserChip() {
   const c = $('#userChip');
   if (!S.user || !S.user.user) { c.classList.add('hidden'); return; }
   c.classList.remove('hidden');
-  c.innerHTML = `<b>👤 ${esc(S.user.name || S.user.user)}</b><span>${esc(S.user.role)}</span><button class="ghost sm" id="ucPw">Change password</button><button class="ghost sm" id="ucOut">Sign out</button>`;
+  c.innerHTML = `<b>${esc(S.user.name || S.user.user)}</b><span>${esc(S.user.role)}</span><button class="ghost sm" id="ucPw">Change password</button><button class="ghost sm" id="ucOut">Sign out</button>`;
   $('#ucOut').onclick = async () => { await UD.leave(); await api('logout', {}, { nocache: true }); location.reload(); };
   $('#ucPw').onclick = () => {
     const el = modal(`<div class="dlg"><h2>Change password</h2><div class="f"><span>Old password</span><input id="cpO" type="password"></div><div class="f"><span>New password</span><input id="cpN" type="password"></div>
@@ -80,7 +80,7 @@ function showUserChip() {
     $('#cpX', el).onclick = closeModal;
     $('#cpS', el).onclick = async () => {
       if ($('#cpN', el).value !== $('#cpN2', el).value) { $('#cpM', el).textContent = 'The two new passwords are not the same.'; return; }
-      try { await api('changepw', { old: $('#cpO', el).value, pw: $('#cpN', el).value }, { nocache: true }); closeModal(); toast('✔ Password changed'); } catch (e) { $('#cpM', el).textContent = e.message; }
+      try { await api('changepw', { old: $('#cpO', el).value, pw: $('#cpN', el).value }, { nocache: true }); closeModal(); toast('Password changed'); } catch (e) { $('#cpM', el).textContent = e.message; }
     };
   };
 }
@@ -167,14 +167,14 @@ function feedbackDlg(kind, target) {
   // everything needed to show the same place to the administrator (the Access Manager / the Monitor read this JSON)
   const rowTxt = (target.match(/Row: ([^·]*)/) || [])[1], colTxt = (target.match(/Column: ([^·]*)/) || [])[1];
   const ctx = reportCtx(title, (rowTxt || '').trim(), (colTxt || '').trim());
-  const el = modal(`<div class="dlg"><h2>${kind === 'bug' ? '🐞 Report a bug' : '💡 Suggest something'}</h2>
+  const el = modal(`<div class="dlg"><h2>${kind === 'bug' ? 'Report a bug' : 'Suggest something'}</h2>
     <div class="note">Page: <b>${esc(title)}</b>${target ? '<br>' + esc(target) : ''}</div>
     <div class="f"><span>What is wrong / what would you like?</span><textarea id="fbT" rows="5" style="width:100%"></textarea></div>
     <div id="fbM" class="note"></div><div class="btns"><button class="btn" id="fbX">Cancel</button><button class="btn pri" id="fbS">Send</button></div></div>`);
   $('#fbX', el).onclick = closeModal;
   $('#fbT', el).focus();
   $('#fbS', el).onclick = async () => {
-    try { await api('feedback', { kind, page: title, target, text: $('#fbT', el).value, ctx }, { nocache: true }); closeModal(); toast('✔ Thank you - sent to the administrator'); }
+    try { await api('feedback', { kind, page: title, target, text: $('#fbT', el).value, ctx }, { nocache: true }); closeModal(); toast('Thank you - sent to the administrator'); }
     catch (e) { $('#fbM', el).textContent = e.message; }
   };
 }
@@ -188,16 +188,16 @@ ctxMenu = function (ev, items) {
   const word = CTX.clean(String(getSelection() || '') || (cell ? cell.innerText : ''));
   const tag = (S.page === 'map' || S.page === 'm3d' || S.page === 'p2d') && MAPS.sel ? MAPS.sel.k : '';
   const app = [];
-  if (!inModal && word.length > 1 && word.length <= 60 && /[A-Za-z\u0600-\u06FF]/.test(word)) app.push({ icon: '🔎', label: 'Search everything for ' + CTX.quote(word), run: () => openSearch(word) });
-  if (tag) app.push({ icon: '🧱', label: 'Site quantities of ' + tag, run: () => gotoQty(tag) }, { icon: '🔎', label: 'Search everything for ' + tag, run: () => openSearch(tag) }, { icon: '📋', label: 'Copy the tag ' + tag, run: () => CTX.copy(tag) });
+  if (!inModal && word.length > 1 && word.length <= 60 && /[A-Za-z\u0600-\u06FF]/.test(word)) app.push({ icon: '⌕', label: 'Search everything for ' + CTX.quote(word), run: () => openSearch(word) });
+  if (tag) app.push({ icon: '▤', label: 'Site quantities of ' + tag, run: () => gotoQty(tag) }, { icon: '⌕', label: 'Search everything for ' + tag, run: () => openSearch(tag) }, { icon: '⧉', label: 'Copy the tag ' + tag, run: () => CTX.copy(tag) });
   const page = inModal || cell ? [] : [
     { icon: '↻', label: 'Refresh from the database  (F5)', run: () => $('#btnRefresh').click() },
-    { icon: '🔍', label: 'Search everything  (Ctrl+K)', run: () => openSearch() },
+    { icon: '⌕', label: 'Search everything  (Ctrl+K)', run: () => openSearch() },
     { icon: '⟲', label: 'Clear filters · show all data', run: () => $('#btnClear').click() },
     { icon: '◐', label: 'Light / dark', run: () => $('#btnTheme').click() }];
   const report = inModal ? [] : [
-    { icon: '🐞', label: tr('Report a bug here'), run: () => feedbackDlg('bug', t) },
-    { icon: '💡', label: tr('Suggest something'), run: () => feedbackDlg('idea', t) }];
+    { icon: '⚑', label: tr('Report a bug here'), run: () => feedbackDlg('bug', t) },
+    { icon: '✎', label: tr('Suggest something'), run: () => feedbackDlg('idea', t) }];
   return _ctx0(ev, [...(items || []), '-', ...app, '-', ...CTX.items(el), '-', ...page, '-', ...report]);
 };
 document.addEventListener('contextmenu', e => {
@@ -219,7 +219,7 @@ addEventListener('contextmenu', e => {
 
 /* ======================================================================== CONTRACTOR PDFs */
 const PDFF = { party: 'All', q: '', sel: null };
-page('pdf', 'Contractor PDFs', '📕', 'Documents', async (v) => {
+page('pdf', 'Contractor PDFs', '≡', 'Documents', async (v) => {
   const a = S.range ? S.a : '', b = asOf();
   v.innerHTML = `<div class="bar"><select id="pParty"><option>All</option></select><input id="pq" placeholder="Search name, contractor ..." value="${esc(PDFF.q)}" style="width:220px"><span class="sp"></span><span id="pN" class="mut"></span></div>
     <div class="split"><div class="tw" id="pList">${loading()}</div><div class="card docview" id="pView" style="padding:0"><div class="empty">Click a PDF to read it here.</div></div></div>`;
@@ -233,7 +233,7 @@ page('pdf', 'Contractor PDFs', '📕', 'Documents', async (v) => {
   $('#pN').textContent = `${list.length}${list.length >= 2000 ? '+' : ''} PDFs · ${list.filter(x => x.stored).length} stored in the database`;
   let last = null;
   $('#pList').innerHTML = `<table class="t"><thead><tr><th>Date</th><th>Persian</th><th>Contractor</th><th>Unit</th><th>File</th><th class="r">KB</th><th>In database</th></tr></thead><tbody>` +
-    list.map(x => { const g = x.d !== last; last = x.d; return `<tr data-id="${x.id}" class="${PDFF.sel === x.id ? 'sel' : ''}" style="cursor:pointer"><td>${g ? esc(x.d) : '<span class="mut">″</span>'}</td><td class="jd">${g ? jstr(x.d) : ''}</td><td>${esc(x.party || '')}</td><td>${esc(x.u || '')}</td><td class="wrap">${esc(x.nm)}</td><td class="num">${num(x.kb)}</td><td>${x.stored ? '<span class="up">✔</span>' : '<span class="mut" title="only on the share">share</span>'}</td></tr>`; }).join('') +
+    list.map(x => { const g = x.d !== last; last = x.d; return `<tr data-id="${x.id}" class="${PDFF.sel === x.id ? 'sel' : ''}" style="cursor:pointer"><td>${g ? esc(x.d) : '<span class="mut">″</span>'}</td><td class="jd">${g ? jstr(x.d) : ''}</td><td>${esc(x.party || '')}</td><td>${esc(x.u || '')}</td><td class="wrap">${esc(x.nm)}</td><td class="num">${num(x.kb)}</td><td>${x.stored ? '<span class="up">✓</span>' : '<span class="mut" title="only on the share">share</span>'}</td></tr>`; }).join('') +
     (list.length ? '' : '<tr><td colspan="7" class="empty">no PDF for these filters</td></tr>') + '</tbody></table>';
   const show = id => { PDFF.sel = id; $('#pView').innerHTML = `<iframe src="/file/pdf?id=${id}#toolbar=1" style="width:100%;height:100%;min-height:70vh;border:0;background:#fff"></iframe>`; };
   $('#pList').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; $$('tr.sel', $('#pList')).forEach(x => x.classList.remove('sel')); tr.classList.add('sel'); show(+tr.dataset.id); track('action', 'pdf', 'opened ' + tr.children[4].innerText.slice(0, 60)); };
@@ -265,7 +265,7 @@ async function applyGoto(g) {
   if (g.rid && !searched) { if (p === 'pms') PF.focus = g.rid; if (p === 'cpms') CF.focus = g.rid; }     // opens the closed levels above the row (it would clear a search)
   if (p === 'map') { MAPS.sel = null; if (g.ms) { MAPS.sheet = g.ms; MAPS.pageNo = g.mp || 1; } }
   if (p === 'm3d' || p === 'p2d') { MAPS.sel = null; M3.sel = -1; }
-  toast(`📍 Showing what the user saw: <b>${esc((PAGES.find(x => x.id === p) || {}).title || p)}</b>`);
+  toast(`Showing what the user saw: <b>${esc((PAGES.find(x => x.id === p) || {}).title || p)}</b>`);
   if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);     // no hashchange: render once and wait until the page is ready
   await render();
   await restorePicks(p, g);
@@ -324,7 +324,7 @@ function markPlace(el, g) {
     dot.style.cssText = `left:${r.left + (isNum(g.fx) ? g.fx : .5) * r.width}px;top:${r.top + (isNum(g.fy) ? g.fy : .5) * r.height}px`;
     const lab = document.createElement('div');
     lab.className = 'spotmark lab';
-    lab.textContent = '📍 the user right-clicked here';
+    lab.textContent = 'the user right-clicked here';
     lab.style.cssText = `left:${Math.max(8, r.left)}px;top:${Math.max(8, r.top - 30)}px`;
     document.body.append(ring, dot, lab);
     const off = () => { $$('.spotmark').forEach(x => x.remove()); removeEventListener('mousedown', off, true); };

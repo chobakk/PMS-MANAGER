@@ -244,7 +244,7 @@ class TreeTable {
       const stripes = n.anc.map(a => `<i style="background:${colors[a.lvl || a.depth + 1] || '#ccc'}"></i>`).join('');
       const tg = n.hasKids ? `<span class="tg" data-t="${esc(n.id)}">${this.open.has(n.id) || this.hits ? '▾' : '▸'}</span>` : '<span class="tg no">•</span>';
       const hit = (this.hits && n.hitSelf) || n.id === this.flash;
-      parts.push(`<tr data-id="${esc(n.id)}" class="L${Math.min(lv, 7)}${leaf ? ' leaf' : ' hk'}${hit ? ' hit' : ''}">` + back.map(c => `<td class="back">${c.f(n)}</td>`).join('') + (o.in3d ? `<td class="mapc">${n.tg && o.in3d.has(mkey(n.tg)) ? `<button data-map="${esc(n.tg)}" title="Show ${esc(n.tg)} in the 3D model" aria-label="Show ${esc(n.tg)} in the 3D model">🧊</button>` : ''}</td>` : '') +
+      parts.push(`<tr data-id="${esc(n.id)}" class="L${Math.min(lv, 7)}${leaf ? ' leaf' : ' hk'}${hit ? ' hit' : ''}">` + back.map(c => `<td class="back">${c.f(n)}</td>`).join('') + (o.in3d ? `<td class="mapc">${n.tg && o.in3d.has(mkey(n.tg)) ? `<button data-map="${esc(n.tg)}" title="Show ${esc(n.tg)} in the 3D model" aria-label="Show ${esc(n.tg)} in the 3D model">◇</button>` : ''}</td>` : '') +
         `<td class="lv lvn">${lv}</td>` +
         `<td class="lv nm" title="${esc(n.nm)}" style="padding-left:${6 + n.depth * 4}px"><span class="stripes">${stripes}</span>${tg}${esc(n.nm || n.id)}</td>` +
         cols.map(c => `<td class="lv ${c.r ? 'num' : ''} ${c.cls ? c.cls(n) : ''}">${c.f(n)}</td>`).join('') + '</tr>');

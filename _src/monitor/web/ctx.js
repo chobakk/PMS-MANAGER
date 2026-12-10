@@ -26,7 +26,7 @@ window.CTX = (function () {
     document.querySelectorAll('.ctxsay').forEach(x => x.remove()); document.body.appendChild(d); setTimeout(() => d.remove(), ms);
   }
   function copy(text, what) {
-    navigator.clipboard.writeText(text).then(() => say('✔ Copied ' + (what || q(clean(text)))), () => say('Could not copy.'));
+    navigator.clipboard.writeText(text).then(() => say('Copied ' + (what || q(clean(text)))), () => say('Could not copy.'));
   }
   function save(name, text) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
@@ -63,7 +63,7 @@ window.CTX = (function () {
       if (head) {
         if (cell.onclick || getComputedStyle(cell).cursor === 'pointer') out.push({ icon: '⇅', label: 'Sort by this column', run: () => cell.click() });
       } else {
-        if (v) out.push({ icon: '📋', label: 'Copy ' + q(v), run: () => copy(v) });
+        if (v) out.push({ icon: '⧉', label: 'Copy ' + q(v), run: () => copy(v) });
         const row = [...new Set(g[y])].map(cellText);
         out.push({ icon: '↔', label: 'Copy this row', run: () => copy(tsv([row]), 'the row') });
       }
@@ -80,12 +80,12 @@ window.CTX = (function () {
         }
         if (!head && v && body().length > 1) {
           const hide = keep => () => { for (const r of body()) if (!!(r.c && cellText(r.c) === v) !== keep) r.tr.classList.add('cx-hide'); say(table.querySelectorAll('tr.cx-hide').length + ' rows hidden. Right-click the table to show them again.', 5000); };
-          out.push('-', { icon: '🔽', label: 'Show only rows with ' + q(v), run: hide(true) }, { icon: '🚫', label: 'Hide rows with ' + q(v), run: hide(false) });
+          out.push('-', { icon: '▾', label: 'Show only rows with ' + q(v), run: hide(true) }, { icon: '⊘', label: 'Hide rows with ' + q(v), run: hide(false) });
         }
       }
     }
     const hidden = table.querySelectorAll('tr.cx-hide');
-    if (hidden.length) out.push({ icon: '👁', label: `Show all rows (${hidden.length} hidden)`, run: () => hidden.forEach(r => r.classList.remove('cx-hide')) });
+    if (hidden.length) out.push({ icon: '◉', label: `Show all rows (${hidden.length} hidden)`, run: () => hidden.forEach(r => r.classList.remove('cx-hide')) });
     out.push('-', { icon: '▦', label: 'Copy the table (paste in Excel)', run: () => copy(tsv(matrix(table, g)), 'the table') },
       { icon: '⇩', label: 'Save the table for Excel (CSV)', run: () => save(title, csv(matrix(table, g))) });
     return out;
@@ -111,22 +111,22 @@ window.CTX = (function () {
     let table = cell ? cell.closest('table') : t.closest('table') || (box && box.querySelectorAll('table').length === 1 ? box.querySelector('table') : null);
     const nav = t.closest('#nav a, #nav button');
     const word = clean(sel || (cell && !isHead(cell.parentElement) ? cellText(cell) : ''));
-    if (sel) add({ icon: '📋', label: 'Copy the selected text', run: () => copy(sel) });
+    if (sel) add({ icon: '⧉', label: 'Copy the selected text', run: () => copy(sel) });
     if (nav) add({ icon: '↗', label: 'Open ' + q(textOf(nav)), run: () => nav.click() });
     if (cell && !isHead(cell.parentElement)) add(...rowItems(cell, cell.parentElement));
     const find = Array.from(document.querySelectorAll('#view input[type=search], #view input[placeholder*="earch"], #tools input[placeholder*="earch"]')).find(seen);
     if (find) {
       const f = v => () => { find.value = v; find.dispatchEvent(new Event('input', { bubbles: true })); find.dispatchEvent(new Event('change', { bubbles: true })); };
       const s = [];
-      if (word && word.length <= 60 && word !== find.value) s.push({ icon: '🔍', label: 'Search this page for ' + q(word), run: f(word) });
-      if (find.value) s.push({ icon: '✖', label: 'Clear the search', run: f('') });
+      if (word && word.length <= 60 && word !== find.value) s.push({ icon: '⌕', label: 'Search this page for ' + q(word), run: f(word) });
+      if (find.value) s.push({ icon: '✕', label: 'Clear the search', run: f('') });
       add(...s);
     }
     if (table) add(...cellItems(table, cell));
     if (!cell && !sel && !nav) {
       const el = t.closest('a,button,h1,h2,h3,h4,.kpi,.pill,label,li,p,.note,.mu,.mut'), v = el ? textOf(el) : '';
       if (v && v.length < 400) {
-        const a = [{ icon: '📋', label: 'Copy ' + q(v), run: () => copy(v) }];
+        const a = [{ icon: '⧉', label: 'Copy ' + q(v), run: () => copy(v) }];
         if (el.matches('a,button') && !el.disabled) a.unshift({ icon: '↗', label: q(v), run: () => el.click() });
         add(...a);
       }

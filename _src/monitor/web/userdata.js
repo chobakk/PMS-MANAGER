@@ -16,7 +16,7 @@ const UD = {
     this.status('saving');
     clearTimeout(this.t); this.t = setTimeout(() => this.flush(), 900);
   },
-  status(s) { this.state = s; const el = document.getElementById('udState'); if (el) el.textContent = s === 'saved' ? '☁ saved to your account' : s === 'saving' ? '☁ saving …' : s === 'error' ? '⚠ not saved yet — will retry' : ''; },
+  status(s) { this.state = s; const el = document.getElementById('udState'); if (el) el.textContent = s === 'saved' ? 'saved to your account' : s === 'saving' ? 'saving …' : s === 'error' ? 'not saved yet — will retry' : ''; },
   async flush() {
     if (this.busy || !this.on) return;
     this.busy = true;

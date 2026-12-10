@@ -2,7 +2,7 @@
 /* pages: Quantities (concrete / piling / steel), Manpower, Machinery, Compare two days, MOM */
 
 /* ======================================================================== QUANTITIES */
-const QS = { 'Concrete Pouring': { u: 'm³', icon: '🧱' }, 'Piling': { u: 'piles', icon: '📍' }, 'Steel Structure': { u: 'ton', icon: '🏗' } };
+const QS = { 'Concrete Pouring': { u: 'm³', icon: '▤' }, 'Piling': { u: 'piles', icon: '⌖' }, 'Steel Structure': { u: 'ton', icon: '▦' } };
 const QF = { sheet: 'Concrete Pouring', view: 'status', onlyWork: false };
 const MEAS = ['Estimate', 'DWG Received', 'Material Received', 'Front', 'Done', 'Remain'];
 function pivotTags(list) {
@@ -22,7 +22,7 @@ function pivotTags(list) {
 const unitSort = (a, b) => (parseFloat(a) || 999) - (parseFloat(b) || 999) || String(a).localeCompare(String(b));
 const ctrLabel = t => { const c = ctrOfText(t); return c ? c.short : (t || 'not set'); };
 
-page('qty', 'Concrete · Piling · Steel', '🧱', 'Site quantities', async (v) => {
+page('qty', 'Concrete · Piling · Steel', '▤', 'Site quantities', async (v) => {
   const c = ctrNow(), q = QS[QF.sheet];
   v.innerHTML = `<div class="tabs" id="qTabs"></div><div class="bar"><span class="seg" id="qView"><button data-k="status" class="${QF.view === 'status' ? 'on' : ''}">Quantities for the picked dates</button><button data-k="log" class="${QF.view === 'log' ? 'on' : ''}">Daily log · who did what</button></span><span class="sp"></span><span id="qStamp" class="mut small"></span></div><div id="qBody">${loading()}</div>`;
   tabs($('#qTabs'), Object.keys(QS).map(k => [k, QS[k].icon + ' ' + tr(k)]), QF.sheet, k => { QF.sheet = k; render(); });
@@ -139,7 +139,7 @@ function rangeDays() {
   if (D.diff(a, b) > 400) a = D.add(b, -400);
   return [a, b];
 }
-page('mp', 'Manpower', '👷', 'Resources', async (v) => {
+page('mp', 'Manpower', '◎', 'Resources', async (v) => {
   const [a, b] = rangeDays(), c = ctrNow();
   v.innerHTML = `<div class="tabs" id="mTabs"></div><div id="mBody">${loading()}</div>`;
   tabs($('#mTabs'), [['sum', 'Whole / Direct-Indirect'], ['job', 'Job titles']], MF.tab, k => { MF.tab = k; render(); });
@@ -225,7 +225,7 @@ page('mp', 'Manpower', '👷', 'Resources', async (v) => {
 /* ======================================================================== MACHINERY */
 const KF = { tab: 'whole', per: 'avg' };
 const MST = [['D', 'Working (day)'], ['N', 'Working (night)'], ['I', 'Idle'], ['R', 'Repair']];
-page('mc', 'Machinery', '🚜', 'Resources', async (v) => {
+page('mc', 'Machinery', '▣', 'Resources', async (v) => {
   const [a, b] = rangeDays(), c = ctrNow();
   v.innerHTML = `<div class="tabs" id="kTabs"></div><div id="kBody">${loading()}</div>`;
   tabs($('#kTabs'), [['whole', 'Whole'], ['ctr', 'By contractor (as in the PMS sheet)']], KF.tab, k => { KF.tab = k; render(); });
@@ -286,13 +286,13 @@ page('mc', 'Machinery', '🚜', 'Resources', async (v) => {
 
 /* ======================================================================== COMPARE TWO DAYS */
 const XF = { leaf: true };
-page('cmp', 'Compare two days', '🔎', 'Analysis', async (v) => {
+page('cmp', 'Compare two days', '⌕', 'Analysis', async (v) => {
   let sb, sa;
   if (S.range && S.a !== S.b) { sa = snapFor(S.a); sb = snapFor(S.b); } else { sb = snapFor(asOf()); sa = prevSnap(sb); }
   const c = ctrNow();
   if (!sa || !sb || sa.sid === sb.sid) { v.innerHTML = `<div class="empty">Pick two different days with the date picker (switch on <b>Date Range</b>): From = first day, To = second day.</div>`; return; }
   $('#pgSub').innerHTML = `From <b class="jd">${jstr(sa.d)}</b> (${D.en(sa.d)}) to <b class="jd">${jstr(sb.d)}</b> (${D.en(sb.d)}) · ${esc(c.name)}`;
-  v.innerHTML = `<div class="bar"><button class="btn pri" id="xPick">📅 Pick the two days ...</button><label><input type="checkbox" id="xLeaf" ${XF.leaf ? 'checked' : ''}> lowest level only</label>
+  v.innerHTML = `<div class="bar"><button class="btn pri" id="xPick">Pick the two days ...</button><label><input type="checkbox" id="xLeaf" ${XF.leaf ? 'checked' : ''}> lowest level only</label>
     <input id="xq" title="${esc(SEARCH_HELP)}" placeholder="Smart search: ID, activity, unit, 'new delay' ..." style="width:260px"><span class="mut small">right-click a row for more</span><span class="sp"></span><span id="xInfo" class="mut"></span><button class="btn" id="xCsv">⇩ Excel (CSV)</button></div>
     <div class="legend" style="margin-bottom:8px"><span><i style="background:var(--bad)"></i>new delay (was on plan on the first day)</span><span><i style="background:var(--warn)"></i>went back</span></div><div class="tw" id="xT">${loading()}</div>`;
   $('#xPick').onclick = () => openPicker({ range: true });
@@ -326,12 +326,12 @@ page('cmp', 'Compare two days', '🔎', 'Analysis', async (v) => {
 
 /* ======================================================================== MOM */
 const OF = { tab: 'reg', kind: 'All', party: 'All', q: '', inside: false, state: 'open', useDates: true, sel: null };
-page('mom', 'MOM & Letters', '📑', 'Documents', async (v) => {
+page('mom', 'MOM & Letters', '≡', 'Documents', async (v) => {
   const useD = OF.useDates == null ? S.range : OF.useDates;
   const a = useD ? (S.range ? S.a : null) : null, b = useD ? asOf() : null;
   if (OF.tab === 'reg') {
     v.innerHTML = '<div class="tabs" id="oTabs"></div><div id="rWrap"></div>';
-    tabs($('#oTabs'), [['reg', '📊 Register (table)'], ['docs', '📄 Documents'], ['act', '✅ Action tracker']], OF.tab, k => { OF.tab = k; render(); });
+    tabs($('#oTabs'), [['reg', 'Register (table)'], ['docs', 'Documents'], ['act', 'Action tracker']], OF.tab, k => { OF.tab = k; render(); });
     $('#pgSub').textContent = 'One row per MOM / letter: status, actions, attachments, search inside the files (read only here)';
     return momRegister($('#rWrap'));
   }
@@ -340,7 +340,7 @@ page('mom', 'MOM & Letters', '📑', 'Documents', async (v) => {
       : `<span class="seg" id="oState">${[['open', 'Open'], ['overdue', 'Overdue'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => `<button data-k="${k}" class="${OF.state === k ? 'on' : ''}">${l}</button>`).join('')}</span>`}
     <input id="oq" placeholder="Words ..." value="${esc(OF.q)}" style="width:200px">${OF.tab === 'docs' ? `<label><input type="checkbox" id="oIn" ${OF.inside ? 'checked' : ''}> search inside the text</label>` : ''}
     <label><input type="checkbox" id="oD" ${useD ? 'checked' : ''}> only the picked dates ${useD ? `<span class="jd mut">(${a ? jstr(a) + ' → ' : 'up to '}${jstr(b)})</span>` : ''}</label><span class="sp"></span><span id="oN" class="mut"></span></div><div id="oBody">${loading()}</div>`;
-  tabs($('#oTabs'), [['reg', '📊 Register (table)'], ['docs', '📄 Documents'], ['act', '✅ Action tracker']], OF.tab, k => { OF.tab = k; render(); });
+  tabs($('#oTabs'), [['reg', 'Register (table)'], ['docs', 'Documents'], ['act', 'Action tracker']], OF.tab, k => { OF.tab = k; render(); });
   $('#pgSub').textContent = OF.tab === 'docs' ? 'Minutes of meeting, letters and blank formats (3-MOM & Letter)' : 'The action table of every MOM (read only)';
   apiRows(OF.tab === 'docs' ? 'momparties' : 'momactparties').then(p => { $('#oParty').innerHTML = '<option>All</option>' + p.map(x => `<option ${OF.party === x.p ? 'selected' : ''}>${esc(x.p)}</option>`).join(''); });
   $('#oParty').onchange = e => { OF.party = e.target.value; render(); };
@@ -389,10 +389,10 @@ async function showDoc(id, grp) {
       ${grp && grp.status ? `<span>Status</span><b>${esc(grp.status)}${grp.statusSet ? '' : ' (from the action table)'}${grp.owner ? ' · ' + esc(grp.owner) : ''}${grp.replyDue ? ' · reply due ' + esc(grp.replyDue) : ''}</b>` : ''}
       ${grp && grp.note ? `<span>Note</span><b>${esc(grp.note)}</b>` : ''}<span>File</span><span style="color:var(--fg2);word-break:break-all">${esc(f.path)}</span></div>
       ${mine.length > 1 ? `<div class="bar small">Files of this document: ${mine.map(m => `<button class="btn sm" data-open="${m.id}">${esc((m.ext || '').replace('.', '').toUpperCase())} · ${esc(m.nm.slice(0, 40))}</button>`).join(' ')}</div>` : ''}
-      ${att.length ? `<div style="font-weight:700;margin:10px 0 4px">📎 Attachments &amp; linked (${att.length})</div><table class="t" style="margin-bottom:12px"><tbody>${att.map(x => `<tr><td class="small">${esc(x.how)}</td><td class="jd">${x.d ? jstr(x.d) : ''}</td><td class="wrap" style="unicode-bidi:plaintext">${esc(x.nm)}</td><td><button class="btn sm" data-open="${x.id}">Open</button></td></tr>`).join('')}</tbody></table>` : ''}
+      ${att.length ? `<div style="font-weight:700;margin:10px 0 4px">Attachments &amp; linked (${att.length})</div><table class="t" style="margin-bottom:12px"><tbody>${att.map(x => `<tr><td class="small">${esc(x.how)}</td><td class="jd">${x.d ? jstr(x.d) : ''}</td><td class="wrap" style="unicode-bidi:plaintext">${esc(x.nm)}</td><td><button class="btn sm" data-open="${x.id}">Open</button></td></tr>`).join('')}</tbody></table>` : ''}
       ${ac.length ? `<div style="font-weight:700;margin:10px 0 4px">Actions (${ac.length})</div><table class="t" style="margin-bottom:12px"><tbody>${ac.map(x => `<tr><td class="jd">${x.due ? jstr(x.due) : esc(x.dt || '')}</td><td><span class="pill ${x.st === 'done' ? 'g' : 'y'}">${esc(x.st)}</span></td><td class="rtl">${hlHtml(x.resp || '', hl)}</td><td class="wrap rtl">${hlHtml(x.ds || '', hl)}</td></tr>`).join('')}</tbody></table>` : ''}
       ${tx.length ? `<div class="tx">${tx.map(p => (p.ptt ? `<b>${esc(p.ptt)}</b>\n` : '') + hlHtml(p.t, hl)).join('\n\n')}</div>` : '<div class="empty">The text of this file is not in the database. Use “Open the file” (needs access to the PPC share).</div>'}`;
-    const open = (i, nm) => api('openfile', { id: i }, { nocache: true }).then(() => toast('Opening ' + esc(nm) + ' ...')).catch(e => toast('⚠ ' + esc(e.message), 7000));
+    const open = (i, nm) => api('openfile', { id: i }, { nocache: true }).then(() => toast('Opening ' + esc(nm) + ' ...')).catch(e => toast(esc(e.message), 7000));
     $('#oOpen').onclick = () => open(id, f.nm);
     $$('[data-open]', el).forEach(b => b.onclick = () => open(+b.dataset.open, b.textContent));
     const first = $('mark', el);

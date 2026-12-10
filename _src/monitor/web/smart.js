@@ -87,14 +87,14 @@ async function showEffect(id, sa, sb) {
 function activityMenu(ev, id, ctx = {}) {
   const n = ctx.node;
   ctxMenu(ev, [
-    ctx.notPms ? { icon: '🧱', label: 'Show it in PMS Overall', run: () => gotoPMS(id) } : null,
-    ctx.sa && ctx.sb ? { icon: '🧭', label: 'Where the change shows (every level above it)', run: () => showEffect(id, ctx.sa, ctx.sb) } : null,
-    !ctx.sa ? { icon: '🧭', label: 'Its change since the day before', run: () => { const sb = snapFor(asOf()), sa = prevSnap(sb); if (sa) showEffect(id, sa, sb); } } : null,
-    { icon: '🏗', label: 'Find it in the contractors\' sheets', run: () => gotoContractor([n && n.sca, id, n && n.tg]) },
-    n && n.tg && !n.hasKids ? { icon: '🧱', label: `Site quantities of ${n.tg}`, run: () => gotoQty(n.tg) } : null,
-    n && n.tg && !n.hasKids ? { icon: '🔎', label: `Search everything for ${n.tg}`, run: () => openSearch(n.tg) } : null,
+    ctx.notPms ? { icon: '▤', label: 'Show it in PMS Overall', run: () => gotoPMS(id) } : null,
+    ctx.sa && ctx.sb ? { icon: '⤴', label: 'Where the change shows (every level above it)', run: () => showEffect(id, ctx.sa, ctx.sb) } : null,
+    !ctx.sa ? { icon: '⤴', label: 'Its change since the day before', run: () => { const sb = snapFor(asOf()), sa = prevSnap(sb); if (sa) showEffect(id, sa, sb); } } : null,
+    { icon: '▦', label: 'Find it in the contractors\' sheets', run: () => gotoContractor([n && n.sca, id, n && n.tg]) },
+    n && n.tg && !n.hasKids ? { icon: '▤', label: `Site quantities of ${n.tg}`, run: () => gotoQty(n.tg) } : null,
+    n && n.tg && !n.hasKids ? { icon: '⌕', label: `Search everything for ${n.tg}`, run: () => openSearch(n.tg) } : null,
     '-',
-    { icon: '📋', label: 'Copy the activity ID', run: () => { navigator.clipboard.writeText(id).then(() => toast('Copied ' + esc(id))); } },
+    { icon: '⧉', label: 'Copy the activity ID', run: () => { navigator.clipboard.writeText(id).then(() => toast('Copied ' + esc(id))); } },
   ]);
 }
 
@@ -108,13 +108,13 @@ async function searchIndex() {
     const s = snapFor(d);
     const [nodes, csn, tsn, trades, mach] = await Promise.all([overallPMS(s.sid), apiRows('csnaps'), apiRows('tsnaps'), apiRows('trades'), apiRows('machines')]);
     const items = [];
-    for (const n of nodes) items.push({ g: 'PMS Overall', icon: '🧱', id: n.id, t: n.nm, sub: [n.id, n.u ? 'Unit ' + n.u : '', n.di, n.tg, 'L' + n.lvl, 'actual ' + pct(n.ac, 1)].filter(Boolean).join(' · '), hay: `${n.id} ${n.nm} ${n.tg || ''} unit ${n.u || ''} ${n.un || ''} ${n.di || ''} ${n.sc || ''}`, go: () => gotoPMS(n.id), node: n });
+    for (const n of nodes) items.push({ g: 'PMS Overall', icon: '▤', id: n.id, t: n.nm, sub: [n.id, n.u ? 'Unit ' + n.u : '', n.di, n.tg, 'L' + n.lvl, 'actual ' + pct(n.ac, 1)].filter(Boolean).join(' · '), hay: `${n.id} ${n.nm} ${n.tg || ''} unit ${n.u || ''} ${n.un || ''} ${n.di || ''} ${n.sc || ''}`, go: () => gotoPMS(n.id), node: n });
     const cs = await Promise.all(Object.keys(SHEETS).map(async sh => { const x = csn.filter(r => r.sheet === sh && r.d <= d).pop(); return x ? [sh, rows(await api('cpms', { sid: x.sid, sheet: sh }))] : [sh, []]; }));
-    for (const [sh, l] of cs) for (const r of l) items.push({ g: 'Contractors PMS', icon: '🏗', t: r.nm, sub: [SHEETS[sh].label, r.id, r.u ? 'Unit ' + r.u : '', r.tg, r.uom].filter(Boolean).join(' · '), hay: `${sh} ${r.id} ${r.nm} ${r.tg || ''} unit ${r.u || ''} ${r.di || ''} ${r.wp || ''}`, go: () => { CF.sheet = sh; CF.focus = r.id; CF.q = ''; CF.u = ''; CF.di = ''; CF.moved = false; if (S.ctr !== 'all' && SHEETS[sh].ctr !== S.ctr) { S.ctr = SHEETS[sh].ctr; buildCtr(); } location.hash === '#cpms' ? render() : (location.hash = '#cpms'); } });
+    for (const [sh, l] of cs) for (const r of l) items.push({ g: 'Contractors PMS', icon: '▦', t: r.nm, sub: [SHEETS[sh].label, r.id, r.u ? 'Unit ' + r.u : '', r.tg, r.uom].filter(Boolean).join(' · '), hay: `${sh} ${r.id} ${r.nm} ${r.tg || ''} unit ${r.u || ''} ${r.di || ''} ${r.wp || ''}`, go: () => { CF.sheet = sh; CF.focus = r.id; CF.q = ''; CF.u = ''; CF.di = ''; CF.moved = false; if (S.ctr !== 'all' && SHEETS[sh].ctr !== S.ctr) { S.ctr = SHEETS[sh].ctr; buildCtr(); } location.hash === '#cpms' ? render() : (location.hash = '#cpms'); } });
     const ts = await Promise.all(Object.keys(QS).map(async sh => { const x = tsn.filter(r => r.sheet === sh && r.d <= d).pop(); return x ? [sh, pivotTags(await apiRows('tagq', { sheet: sh, sid: x.sid, psid: x.sid, bsid: x.sid }))] : [sh, []]; }));
     for (const [sh, l] of ts) for (const r of l) items.push({ g: 'Site quantities', icon: QS[sh].icon, t: r.tg, sub: [sh, 'Unit ' + r.u, r.sc, `done ${qnum(r.m.Done)} / ${qnum(r.m.Estimate)} ${QS[sh].u}`].filter(Boolean).join(' · '), hay: `${sh} ${r.tg} unit ${r.u} ${r.cat || ''} ${r.sc || ''} ${r.it || ''} ${r.sd || ''}`, go: () => gotoQty(r.tg, sh) });
-    for (const t of trades) items.push({ g: 'Manpower job titles', icon: '👷', t: t.tn, sub: `${t.gn} · ${t.di}`, hay: `${t.tn} ${t.gn} ${t.di}`, go: () => { MF.tab = 'job'; MF.q = t.tn; location.hash === '#mp' ? render() : (location.hash = '#mp'); } });
-    for (const m of mach) items.push({ g: 'Machinery', icon: '🚜', t: m.mn, sub: `${m.cl || ''} ${m.di || ''}`, hay: `${m.mn} ${m.cl || ''} ${m.di || ''} ${m.mc}`, go: () => { KF.q = m.mn; location.hash === '#mc' ? render() : (location.hash = '#mc'); } });
+    for (const t of trades) items.push({ g: 'Manpower job titles', icon: '◎', t: t.tn, sub: `${t.gn} · ${t.di}`, hay: `${t.tn} ${t.gn} ${t.di}`, go: () => { MF.tab = 'job'; MF.q = t.tn; location.hash === '#mp' ? render() : (location.hash = '#mp'); } });
+    for (const m of mach) items.push({ g: 'Machinery', icon: '▣', t: m.mn, sub: `${m.cl || ''} ${m.di || ''}`, hay: `${m.mn} ${m.cl || ''} ${m.di || ''} ${m.mc}`, go: () => { KF.q = m.mn; location.hash === '#mc' ? render() : (location.hash = '#mc'); } });
     for (const p of PAGES) items.push({ g: 'Pages', icon: p.icon, t: p.title, sub: p.group, hay: `${p.title} ${p.group}`, go: () => location.hash = '#' + p.id });
     return items;
   })();
@@ -132,8 +132,8 @@ async function runSearch(q) {
     const [ix, docs, acts] = await Promise.all([searchIndex(), [], []]);
     if (tok !== _stok) return;
     const hits = ix.filter(x => smartMatch(x.hay, q));
-    for (const d of docs.slice(0, 40)) hits.push({ g: 'MOM & letters', icon: '📑', t: d.ti || d.nm, sub: [d.cat, d.no, d.party, d.d ? jstr(d.d) : ''].filter(Boolean).join(' · '), go: () => { OF.tab = 'docs'; OF.sel = d.id; OF.q = q; OF.useDates = false; OF.kind = 'All'; OF.party = 'All'; location.hash === '#mom' ? render() : (location.hash = '#mom'); } });
-    for (const a of acts.slice(0, 40)) hits.push({ g: 'MOM actions', icon: '✅', t: (a.ds || '').replace(/\s+/g, ' ').slice(0, 140), sub: [a.st, a.resp, a.due ? 'due ' + jstr(a.due) : '', a.no].filter(Boolean).join(' · '), go: () => { OF.tab = 'act'; OF.q = q; OF.state = 'all'; OF.useDates = false; OF.party = 'All'; location.hash === '#mom' ? render() : (location.hash = '#mom'); } });
+    for (const d of docs.slice(0, 40)) hits.push({ g: 'MOM & letters', icon: '≡', t: d.ti || d.nm, sub: [d.cat, d.no, d.party, d.d ? jstr(d.d) : ''].filter(Boolean).join(' · '), go: () => { OF.tab = 'docs'; OF.sel = d.id; OF.q = q; OF.useDates = false; OF.kind = 'All'; OF.party = 'All'; location.hash === '#mom' ? render() : (location.hash = '#mom'); } });
+    for (const a of acts.slice(0, 40)) hits.push({ g: 'MOM actions', icon: '✓', t: (a.ds || '').replace(/\s+/g, ' ').slice(0, 140), sub: [a.st, a.resp, a.due ? 'due ' + jstr(a.due) : '', a.no].filter(Boolean).join(' · '), go: () => { OF.tab = 'act'; OF.q = q; OF.state = 'all'; OF.useDates = false; OF.party = 'All'; location.hash === '#mom' ? render() : (location.hash = '#mom'); } });
     _gsHits = hits;
     let h = '', i = 0;
     for (const g of GROUPS) {

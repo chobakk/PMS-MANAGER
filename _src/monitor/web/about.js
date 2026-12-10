@@ -37,7 +37,7 @@ async function showAbout(tab = 'about') {
 
 async function installUpdate(v) {
   modal(`<div class="dlg" style="text-align:center"><h2>Updating to version ${esc(v)}</h2>${loading('Downloading from the server and restarting ...')}</div>`);
-  try { await api('applyupdate', {}, { nocache: true }); } catch (e) { closeModal(); toast('⚠ ' + esc(e.message), 8000); }
+  try { await api('applyupdate', {}, { nocache: true }); } catch (e) { closeModal(); toast(esc(e.message), 8000); }
 }
 
 /* after an update: the notes of every version since the old one */
@@ -60,7 +60,7 @@ function offerUpdate(v) {
   _updShown = v;
   const m = document.createElement('div');
   m.className = 'm';
-  m.innerHTML = `⬆ <b>Version ${esc(v)}</b> of PMS MANAGER Site Monitor is ready. <button class="btn pri" style="margin-left:8px">Update now</button> <button class="btn" data-x>Later</button>`;
+  m.innerHTML = `<b>Version ${esc(v)}</b> of PMS MANAGER Site Monitor is ready. <button class="btn pri" style="margin-left:8px">Update now</button> <button class="btn" data-x>Later</button>`;
   $('#toast').appendChild(m);
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.remove(); if (!b.hasAttribute('data-x')) installUpdate(v); };
 }
