@@ -167,7 +167,10 @@ def _date_from_path(path, root=''):
     d = date_in(stem)
     if d:
         return d, 'name'
-    rel = os.path.relpath(os.path.dirname(path), root) if root else os.path.dirname(path)
+    try:
+        rel = os.path.relpath(os.path.dirname(path), root) if root else os.path.dirname(path)
+    except ValueError:                  # file on another drive than root (Soleh's Y:)
+        rel = os.path.dirname(path)
     parts = [p for p in rel.split(os.sep) if p not in ('.', '')]
     for p in reversed(parts):
         d = date_in(p)
