@@ -21,6 +21,7 @@ static class Apps
         si.EnvironmentVariables["PMS_DATA"] = U.DataDir;
         si.EnvironmentVariables["PMS_SERVER"] = Db.Server;
         si.EnvironmentVariables["PMS_EMBEDDED"] = "1";
+        si.EnvironmentVariables["PMS_HOST_EXE"] = Application.ExecutablePath;      // About > Check for updates in the Importer / Site Monitor runs it with --check-updates
         si.EnvironmentVariables["UNIV_DATA"] = U.DataDir;
         si.EnvironmentVariables["PPC_DATA"] = Path.Combine(U.DataDir, "importer");
         si.EnvironmentVariables["PPC_CONN_FILE"] = conn;

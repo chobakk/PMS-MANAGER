@@ -73,6 +73,12 @@ static class U
     [STAThread]
     static int Main(string[] args)
     {
+        if (Array.IndexOf(args, "--check-updates") >= 0)      // About > Check for updates in the Importer or Site Monitor
+        {
+            Application.EnableVisualStyles();
+            if (Updater.Check(true)) CloseOlderCopies();
+            return 0;
+        }
         bool created;
         using (Mutex mutex = new Mutex(true, "Local\\PMSManager_" + Environment.UserName, out created))
         {
@@ -89,6 +95,20 @@ static class U
             Run();
         }
         return 0;
+    }
+
+    /* the update started the new version: close the open (older) PMS MANAGER windows so it can take over */
+    static void CloseOlderCopies()
+    {
+        Process me = Process.GetCurrentProcess();
+        foreach (Process p in Process.GetProcessesByName(me.ProcessName))
+            try
+            {
+                if (p.Id == me.Id || p.StartTime > me.StartTime) continue;      // the new copy started after this one
+                p.CloseMainWindow();
+                if (!p.WaitForExit(15000)) p.Kill();
+            }
+            catch { }
     }
 
     static void Run() { Application.Run(new MainForm()); }      // own method: MainForm needs the WebView2 DLLs, found only after Init()

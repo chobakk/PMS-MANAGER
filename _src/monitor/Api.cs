@@ -177,6 +177,8 @@ static class Api
         }
         if (name == "ccurve") return CCurve(a);
         if (name == "about") return About();
+        if (name == "checkupdate" && Environment.GetEnvironmentVariable("PMS_HOST_EXE") != null)      // inside PMS MANAGER: its own GitHub update covers this page too
+        { System.Diagnostics.Process.Start(Environment.GetEnvironmentVariable("PMS_HOST_EXE"), "--check-updates"); return "{\"pending\":null,\"host\":1}"; }
         if (name == "checkupdate") { Updater.Rel r = Updater.CheckNow(); return "{\"pending\":" + (r == null ? "null" : Json.Str(r.Version)) + ",\"version\":" + Json.Str(App.VerText) + "}"; }
         if (name == "applyupdate") { Updater.InstallPendingAndRestart(); return "{\"ok\":1}"; }
         if (name == "newsseen") { App.UpdatedFrom = null; return "{\"ok\":1}"; }

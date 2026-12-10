@@ -26,7 +26,7 @@ async function showAbout(tab = 'about') {
     const ck = $('#abCheck', el);
     if (ck) ck.onclick = async () => {
       $('#abMsg', el).textContent = 'checking the server ...';
-      try { const r = await api('checkupdate', {}, { nocache: true }); if (r.pending) { a.pending = r.pending; draw('about'); } else $('#abMsg', el).textContent = 'This is the newest version.'; }
+      try { const r = await api('checkupdate', {}, { nocache: true }); if (r.host) $('#abMsg', el).textContent = 'Checking GitHub - a window tells you the result.'; else if (r.pending) { a.pending = r.pending; draw('about'); } else $('#abMsg', el).textContent = 'This is the newest version.'; }
       catch (e) { $('#abMsg', el).innerHTML = `<span class="down">${esc(e.message)}</span>`; }
     };
     const up = $('#abUpd', el);

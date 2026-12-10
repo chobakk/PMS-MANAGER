@@ -3883,7 +3883,7 @@ class AboutDialog(tk.Toplevel):
         box.pack(side='left')
         L(box, 'PMS MANAGER Importer', fg='#1f6f8b', font=('Segoe UI', 18, 'bold'))
         L(box, f'Version {VERSION}', fg='#555', font=('Segoe UI', 9))
-        L(box, 'Loads the daily PMS, weekly contractor DBs, 6 Month Plan, cost and other files\n'
+        L(box, 'Loads Soleh Iran\'s daily reports and every other project file\n'
                'into the PPC_Soleh database - no internet needed.', font=('Segoe UI', 9))
         try:      # the last 10 releases of the app (the same releases the self-update installs)
             rows = [r for r in db.query('EXEC PPC_Soleh.sitemon.usp_AppNotes @app = \'importer\'') if len(r) == 4]
@@ -3912,7 +3912,18 @@ class AboutDialog(tk.Toplevel):
         if not rows:
             t.insert('end', 'The list of changes cannot be read from the server right now.')
         t.configure(state='disabled')
-        ttk.Button(self, text='OK', command=self.destroy).pack(pady=12)
+        bar = tk.Frame(self, bg='white')
+        bar.pack(pady=12)
+        ttk.Button(bar, text='Check for updates', command=self.check_updates).pack(side='left', padx=6)
+        ttk.Button(bar, text='OK', command=self.destroy).pack(side='left', padx=6)
+
+    def check_updates(self):
+        """the whole PMS MANAGER updates as one (GitHub): its main program checks and says the result"""
+        host = os.environ.get('PMS_HOST_EXE')
+        if not host or not os.path.exists(host):
+            messagebox.showinfo('Check for updates', 'Updates come with PMS MANAGER: open the Importer from PMS MANAGER and check again.', parent=self)
+            return
+        subprocess.Popen([host, '--check-updates'])
         self.bind('<Return>', lambda e: self.destroy())
         self.bind('<Escape>', lambda e: self.destroy())
         self.update_idletasks()
