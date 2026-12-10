@@ -936,7 +936,7 @@ class ContractorWindow(Panel):
         self.database = DI.CNT_DB
         self.header("Contractors' daily files", f'separate database {DI.CNT_DB} - never mixed into our main database')
         if not lib_ready(self.database):
-            ttk.Label(self, text='Nothing loaded yet: Import files tab > Add folder > Z:\\Subcontractor, then Import.', foreground=RED,
+            ttk.Label(self, text='Nothing loaded yet: Import files tab > Add folder > the contractor folder (File > Folders), then Import.', foreground=RED,
                       font=('Segoe UI', 11)).pack(pady=30)
             return
         self.day = dt.date.today()
@@ -988,7 +988,7 @@ class ContractorWindow(Panel):
         ttk.Button(bb, text='Open Excel + PDF of the day', command=self.open_all).pack(side='left', padx=4)
         ttk.Button(bb, text='Copy the day\'s files to a folder ...', command=self.copy_day).pack(side='left', padx=4)
         ttk.Button(bb, text='Search all their files ...', command=lambda: popup(self, "Contractors' files (search)", lambda w: LibraryWindow(
-            w, "Contractors' files (search)", database=DI.CNT_DB, sub=f'{DI.CNT_DB}: Z:\\Subcontractor + 2-Scan Daily Report'))).pack(side='left', padx=4)
+            w, "Contractors' files (search)", database=DI.CNT_DB, sub=f'{DI.CNT_DB}: {DI.SUBCON} + {DI.SCAN_DAILY}'))).pack(side='left', padx=4)
         self.v_near = tk.StringVar()
         self.lb_near = tk.Label(left, textvariable=self.v_near, fg=ORANGE, bg=self.BG, font=('Segoe UI', 10), anchor='w', justify='left')
         self.lb_near.pack(fill='x')
@@ -1597,7 +1597,7 @@ class StatsPanel(Panel):
         self.header("📊 Their own numbers", "from the contractors' daily Excels (cnt.* tables in " + DI.CNT_DB + ')')
         self.ok = self._ready()
         if not self.ok:
-            tk.Label(self, text="The contractor tables are not built yet.\n\nImport files tab > Add folder > Z:\\Subcontractor (or a contractor's "
+            tk.Label(self, text="The contractor tables are not built yet.\n\nImport files tab > Add folder > the contractor folder (File > Folders) (or a contractor's "
                                "folder), then Import.\nThe tables are built by themselves after the import.",
                      bg=self.BG, fg=ORANGE, font=('Segoe UI', 12), justify='center').pack(pady=40)
             return

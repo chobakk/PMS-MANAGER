@@ -18,7 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from ppc import db  # noqa: E402
 
-ROOT = r'Z:\PPC\Global\1-Office\2-Phase 2.2\4-Reporting\1-Daily Reports'
+from ppc import folders  # noqa: E402
+ROOT = folders.get('daily')
 LOCK = os.path.join(HERE, 'loads', 'daily_load.lock')
 LOG = os.path.join(HERE, 'loads', 'daily_load.log')
 MIN_AGE_MIN = 15
@@ -58,7 +59,7 @@ def candidates(today):
 
 
 # ------------------------------------------------------------------ weekly (added 2026-11-10)
-WEEKLY_ROOT = r'Z:\PPC\Global\1-Office\2-Phase 2.2\4-Reporting\7-Weekly Report'
+WEEKLY_ROOT = folders.get('weekly')
 DASH_STAMP = os.path.join(HERE, 'loads', 'dash_extract.stamp')
 WEEKLY_FOLDERS = 2          # the newest N "Weekly Meeting yyyy.mm.dd ..." folders are checked
 

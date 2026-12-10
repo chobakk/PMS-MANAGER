@@ -56,7 +56,7 @@ if 'PPC_PHASE' not in os.environ:
             os.environ['PPC_PHASE'] = str(_s.get('phase', '2'))
     except Exception:
         pass
-from ppc import db, parsers, phase  # noqa: E402
+from ppc import db, parsers, phase, folders  # noqa: E402
 if phase.IS_P1:
     # Phase 1 file types (same rules as load.py.detect): the daily CSM Report + P6; everything else = Other (imp)
     from ppc import parsers_p1  # noqa: E402
@@ -412,7 +412,7 @@ class LibJob(Job):
             return "Contractors' daily Excels already in the library -> real tables (cnt.Progress, Manpower, Machinery, Narrative)"
         if low.startswith('ocr:'):
             return 'Text of scanned PDFs (Windows OCR, offline; first 3 pages each) -> search inside PDFs'
-        if low.startswith(r'z:\subcontractor') or 'scan daily report' in low:
+        if low.startswith(folders.get('contractor').lower()) or low.startswith(folders.get('scans').lower()):
             return "Contractors' files -> contractor library (separate database PPC_Soleh_Docs)"
         return 'Document library (new / changed files) -> MOM, letters, invoices, weekly ...; contractor files -> PPC_Soleh_Docs'
 
@@ -424,14 +424,12 @@ class LibJob(Job):
         return [PY, '-I', '-X', 'utf8', '-u', os.path.join(HERE, 'doc_index.py'), '--folder', self.path] + (['--dry-run'] if dry or preview else [])
 
 
-DOC_FOLDERS = [   # (label, folder) for "Add documents"
-    ('MOM & Letters', r'Z:\PPC\Global\1-Office\2-Phase 2.2\3-MOM & Letter'),
-    ('Invoices (WPA)', r'Z:\PPC\Global\1-Office\2-Phase 2.2\2-WPA'),
-    ('Weekly reports (heavy lift, remain, 6M, holds ...)', r'Z:\PPC\Global\1-Office\2-Phase 2.2\4-Reporting\7-Weekly Report'),
-    ("Contractors' own files (Z:\\Subcontractor)", r'Z:\Subcontractor'),
-    ("Contractors' scanned daily reports", r'Z:\PPC\Global\1-Office\2-Phase 2.2\4-Reporting\2-Scan Daily Report'),
-    ('Everything in 2-Phase 2.2 (all the office documents)', r'Z:\PPC\Global\1-Office\2-Phase 2.2'),
-]
+def doc_folders():   # (label, folder) for "Add documents"; the folders come from Importer > Folders ...
+    f = folders.load()
+    return [('MOM & Letters', f['mom']), ('Invoices (WPA)', f['invoices']),
+            ('Weekly reports (heavy lift, remain, 6M, holds ...)', f['weekly']),
+            ("Contractors' own files", f['contractor']), ("Contractors' scanned daily reports", f['scans']),
+            ('Everything in the office folder (all the office documents)', f['office'])]
 
 
 def p1_one_daily_per_day(paths):
@@ -807,6 +805,7 @@ class App(EmbedRoot):
         f.add_separator()
         f.add_separator()
         f.add_command(label='Database connection ...', command=lambda: ConnDialog(self))
+        f.add_command(label='Folders ...', command=lambda: FoldersDialog(self))
         f.add_separator()
         f.add_command(label='Exit', command=self.on_close)
         m.add_cascade(label='File', menu=f)
@@ -2064,7 +2063,7 @@ class App(EmbedRoot):
                 self.set_card('cnt', f'{len(c)} contractors', '\n'.join(f'{p}: {T.jalali(d)}' for p, d in c[:4])
                               + (f'\n{len(late)} with no report for 3+ days' if late else ''), AMBER if late else GREEN)
             else:
-                self.set_card('cnt', 'Not loaded', 'Import files > Add folder > Z:\\Subcontractor', AMBER)
+                self.set_card('cnt', 'Not loaded', 'Import files > Add folder > the contractor folder (File > Folders)', AMBER)
 
     def bind_keys(self):
         k = self.bind_all
@@ -2436,11 +2435,11 @@ class App(EmbedRoot):
             self.settings['last_folder'] = d
             d = os.path.normpath(d)
             low = d.lower()
-            only_docs = any(low.startswith(f.lower()) for i, (lab, f) in enumerate(DOC_FOLDERS[:5]) if i != 2)   # MOM, WPA, contractors
+            only_docs = any(low.startswith(f.lower()) for i, (lab, f) in enumerate(doc_folders()[:5]) if i != 2)   # MOM, WPA, contractors
             if not only_docs:          # PMS / weekly / 6M / cost ... files as tables
                 self.add_paths(self.scan_folder(d))
             if only_docs or self.has_docs(d):      # documents of the folder -> the library (one row, new / changed files only)
-                lab = next((lab for lab, f in DOC_FOLDERS[:5] if low.startswith(f.lower())), '')
+                lab = next((lab for lab, f in doc_folders()[:5] if low.startswith(f.lower())), '')
                 self.add_lib(d, os.path.basename(d) + (f' ({lab})' if lab else ''))
 
     def has_docs(self, d):
@@ -3540,6 +3539,45 @@ class ConnDialog(tk.Toplevel):
             return
         self.app.store_settings()
         self.app.relaunch()
+
+
+class FoldersDialog(tk.Toplevel):
+    """File > Folders: the drive and folder for each kind of file on this PC (ppc/folders.py); every part of the app uses these"""
+    def __init__(self, app):
+        super().__init__(app)
+        self.app = app
+        self.title('Folders')
+        self.transient(app)
+        ttk.Label(self, text='Where this PC finds each kind of file. Any drive or folder works; '
+                             'leave a box empty to use the default.', wraplength=640).pack(anchor='w', padx=12, pady=(12, 8))
+        g = ttk.Frame(self)
+        g.pack(fill='x', padx=12)
+        g.columnconfigure(1, weight=1)
+        cur = folders.load()
+        self.v = {}
+        for i, (k, label, _) in enumerate(folders.ROLES):
+            ttk.Label(g, text=label, wraplength=260).grid(row=i, column=0, sticky='w', pady=3)
+            self.v[k] = tk.StringVar(value=cur[k])
+            ttk.Entry(g, textvariable=self.v[k], width=60).grid(row=i, column=1, sticky='we', padx=6, pady=3)
+            ttk.Button(g, text='Browse ...', command=lambda k=k: self.pick(k)).grid(row=i, column=2, pady=3)
+        b = ttk.Frame(self)
+        b.pack(fill='x', padx=12, pady=12)
+        ttk.Button(b, text='Save and restart', command=self.save).pack(side='left')
+        ttk.Button(b, text='Cancel', command=self.destroy).pack(side='right')
+
+    def pick(self, k):
+        p = filedialog.askdirectory(parent=self, initialdir=self.v[k].get() if os.path.isdir(self.v[k].get()) else None)
+        if p:
+            self.v[k].set(os.path.normpath(p))
+
+    def save(self):
+        d = {k: v.get().strip() for k, v in self.v.items()}
+        bad = [p for p in d.values() if p and not os.path.isdir(p)]
+        if bad and not messagebox.askyesno('Folders', 'Not reachable from this PC now:\n\n' + '\n'.join(bad) + '\n\nSave anyway?', parent=self):
+            return
+        folders.save(d)
+        self.app.msg(f'folders saved in {folders.FILE}', 'ok')
+        ConnDialog.restart(self)
 
 
 class ExportPanel(ttk.Frame):

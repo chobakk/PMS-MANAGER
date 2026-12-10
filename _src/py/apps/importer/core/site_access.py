@@ -693,7 +693,6 @@ def _change_dialog(app):
 
 
 # ------------------------------------------------------------------ contractors' PDFs -> database
-DEFAULT_FOLDERS = [r'Z:\Contractors', r'Z:\Subcontractor\PPC']
 
 
 class PdfStoreDialog(tk.Toplevel):
@@ -705,7 +704,8 @@ class PdfStoreDialog(tk.Toplevel):
         self.app = app
         self.title("Contractors' PDFs -> database")
         self.running = False
-        first = next((p for p in DEFAULT_FOLDERS if os.path.isdir(p)), DEFAULT_FOLDERS[-1])
+        from ppc import folders
+        first = folders.get('pdfs')
         self.folder = tk.StringVar(value=first)
         self.days = tk.StringVar(value='90')
         f = ttk.Frame(self, padding=14)

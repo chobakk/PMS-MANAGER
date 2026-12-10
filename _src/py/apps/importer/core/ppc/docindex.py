@@ -22,14 +22,14 @@ doc.Link   relations: same number (pdf + docx of one MOM), a file that mentions 
 """
 import datetime as dt, hashlib, os, re, shutil, sys, tempfile, time
 
-from . import db
+from . import db, folders
 from .dates import jalali_to_gregorian, gregorian_to_jalali
 
 MAIN_DB = 'PPC_Soleh'
 CNT_DB = 'PPC_Soleh_Docs'
-OFFICE = r'Z:\PPC\Global\1-Office\2-Phase 2.2'
-SCAN_DAILY = OFFICE + r'\4-Reporting\2-Scan Daily Report'
-SUBCON = r'Z:\Subcontractor'
+OFFICE = folders.get('office')          # all roots: Importer > Folders ... (ppc/folders.py)
+SCAN_DAILY = folders.get('scans')
+SUBCON = folders.get('contractor')
 MAIN_ROOTS = [OFFICE]
 CNT_ROOTS = [SUBCON, SCAN_DAILY]
 SKIP_DIRS = {'20-Public Old', '6-Picture', '23-Learning', '22-BI'}
@@ -344,7 +344,7 @@ CNT_UNITS = [(r'\\report\\100\\', 'Unit 100 Compressor'), (r'\\report\\75\\', 'U
              (r'mobili[sz]ation', 'Mobilization'), (r'pil(e|ing)', 'Piling'), (r'site\s*2', 'Site 2')]
 
 
-OUR_DAILY = OFFICE + r'\4-Reporting\1-Daily Reports'
+OUR_DAILY = folders.get('daily')
 _CNT_NAME = re.compile(r'sek-|sekaf|farj|exgtg|exir|\bexr|msa-|igc|\barp\b|\bici\b|frj|\bsoi\b|soleh|sole\s*iran|ehd|ehdas|\bsol\s*\d', re.I)
 
 

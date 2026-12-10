@@ -245,7 +245,8 @@ def missing_files(days, progress=lambda m: None):
         import daily_load
         root = daily_load.ROOT
     except Exception:
-        root = r'Z:\PPC\Global\1-Office\2-Phase 2.2\4-Reporting\1-Daily Reports'
+        from . import folders
+        root = folders.get('daily')
     if not os.path.isdir(root):
         raise OSError(f'not reachable: {root}')
     out = []

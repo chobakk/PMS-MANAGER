@@ -22,7 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import generic_import as gi  # noqa: E402
 
-WEEKLY_ROOT = r'Z:\PPC\Global\1-Office\2-Phase 2.2\4-Reporting\7-Weekly Report'
+from ppc import folders  # noqa: E402
+WEEKLY_ROOT = folders.get('weekly')
 STATE = os.path.join(HERE, 'loads', 'weekly_6m_state.json')
 LOCK = os.path.join(HERE, 'loads', 'daily_load.lock')
 NEWEST = 2
