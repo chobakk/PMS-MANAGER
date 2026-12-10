@@ -160,6 +160,31 @@ class Result:
                                         'Detail': detail})
 
 
+def compact_curve(curve):
+    """[(ActivityID, DateKey, PlanCum)] -> (change points, per-activity hashes, version SHA1); see parse_daily"""
+    by_act = {}
+    for a, dk, v in curve:
+        by_act.setdefault(a, []).append((dk, v))
+    hsh = hashlib.sha1()
+    compact, act_hash = [], []
+    for a in sorted(by_act):
+        pts = sorted(by_act[a])
+        prev = 0.0
+        keep = []
+        ah = hashlib.sha1()
+        for i, (dk, v) in enumerate(pts):
+            changed = abs(v - prev) > 1e-9
+            if changed:
+                hsh.update(f'{a}|{dk}|{round(v, 7)}\n'.encode())
+            if changed or i == 0 or i == len(pts) - 1:
+                keep.append((dk, v))
+                ah.update(f'{dk}|{round(v, 7)}\n'.encode())
+            prev = v
+        compact += [(a, dk, v) for dk, v in keep]
+        act_hash.append({'ActivityID': a, 'ActHash': ah.hexdigest()})
+    return compact, act_hash, hsh.hexdigest()
+
+
 def add_errors(res, wb):
     seen = set()
     for sheet, ref, typ, f in wb.errors:
@@ -308,27 +333,7 @@ def parse_daily(path, want_curve=True, known_curve=lambda sha: False, name=None,
         # the first day, every day the value changes, and the last day are kept (rpt.FactPlanCurve fills
         # the days in between).  The hash uses the change points only, so the same plan with some cells
         # blank instead of repeated gives the same version (it used to make a new version nearly every day).
-        by_act = {}
-        for a, dk, v in curve:
-            by_act.setdefault(a, []).append((dk, v))
-        hsh = hashlib.sha1()
-        compact, act_hash = [], []
-        for a in sorted(by_act):
-            pts = sorted(by_act[a])
-            prev = 0.0
-            keep = []
-            ah = hashlib.sha1()
-            for i, (dk, v) in enumerate(pts):
-                changed = abs(v - prev) > 1e-9
-                if changed:
-                    hsh.update(f'{a}|{dk}|{round(v, 7)}\n'.encode())
-                if changed or i == 0 or i == len(pts) - 1:
-                    keep.append((dk, v))
-                    ah.update(f'{dk}|{round(v, 7)}\n'.encode())
-                prev = v
-            compact += [(a, dk, v) for dk, v in keep]
-            act_hash.append({'ActivityID': a, 'ActHash': ah.hexdigest()})
-        res.curve_sha1 = hsh.hexdigest()
+        compact, act_hash, res.curve_sha1 = compact_curve(curve)
         if not known_curve(res.curve_sha1):
             res.stg['Curve'] = [{'ActivityID': a, 'DateKey': dk, 'PlanCum': v} for a, dk, v in compact]
             res.stg['CurveAct'] = act_hash

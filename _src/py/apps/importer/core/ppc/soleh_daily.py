@@ -41,6 +41,7 @@ def parse(path, name=None):
     try:      # their own tables (soleh.*): a failure here must not stop the day's PMS
         from . import soleh_tables
         res.soleh = soleh_tables.read(b, pms)
+        _site_monitor(res)
     except Exception as e:
         res.check('Soleh tables read', 'ok', str(e)[:200], False, warn_only=True)
     no = re.findall(r'\d+', res.report_no or '')      # 'SI-DR-CV-456' -> '456' (the column holds the number, as in our files)
@@ -59,6 +60,33 @@ def parse(path, name=None):
     sd['DirectToday'] = sum(m['Headcount'] for m in res.stg['Manpower'] if m['DirectIndirect'] == 'Direct' and m['Shift'] in 'DN') or None
     sd['IndirectToday'] = sum(m['Headcount'] for m in res.stg['Manpower'] if m['DirectIndirect'] == 'Indirect' and m['Shift'] in 'DN') or None
     return res
+
+
+def _site_monitor(res):
+    """Site Monitor pages from their own PMS: quantities per tag (fact.TagQuantity: one 'sheet' per work item, Estimate / Done / Remain)
+    and the plan curve where their sheet holds cumulative % per day (older layouts; newer files hold quantities there)"""
+    from .parsers import compact_curve
+    for p in res.soleh['Progress']:
+        est = p['QtyNew'] or p['QtyContract']
+        if p['Source'] != 'PMS' or not p['Tag'] or not est:
+            continue
+        base = {'SourceSheet': (p['ActivityName'] or 'PMS')[:30], 'RowNo': p['RowNo'], 'Phase': None, 'UnitCode': None, 'Category': p['UOM'],
+                'Tag': p['Tag'], 'Item': p['ActivityName'], 'SubContractor': ALIAS, 'Priority': None, 'Side': None, 'Maker': None, 'Remark': p['ActivityID']}
+        done = p['QtyNow'] or 0
+        for m, v in (('Estimate', est), ('Done', done), ('Remain', max(est - done, 0))):
+            res.stg['TagQuantity'].append(dict(base, Measure=m, Value=v))
+    by = {}
+    for c in res.soleh['PlanCurve']:
+        if c['Source'] == 'PMS':
+            by.setdefault(c['ActivityID'], []).append((int(c['CurveDate'].strftime('%Y%m%d')), c['Value']))
+    curve = [(a, dk, v) for a, pts in by.items() if max(v for _, v in pts) <= 1.0001 for dk, v in pts]
+    root = next((a['ActivityID'] for a in res.stg['Activity'] if not a['ParentActivityID']), None)
+    if curve and max((v for _, v in by.get(root, [])), default=0) > 0.5:      # a whole plan only (newer files: a few rows) - else the last one stays
+        compact, hashes, res.curve_sha1 = compact_curve(curve)
+        res.stg['Curve'] = [{'ActivityID': a, 'DateKey': dk, 'PlanCum': v} for a, dk, v in compact]
+        res.stg['CurveAct'] = hashes
+        res.notes.append(f'plan curve: {len(by)} activities, {len(compact)} change points')
+    res.notes.append(f"tag quantities: {len(res.stg['TagQuantity']) // 3} items with a tag")
 
 
 def live_pms(b, name, res):
