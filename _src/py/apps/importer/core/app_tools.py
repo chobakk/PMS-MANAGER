@@ -184,7 +184,9 @@ def db_lock_info():
         return None
     h = r[-1]
     q = int(h[3] or 0)
-    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN}
+    who, _, pid = (h[0] or '').rpartition('#')
+    dead = who == me().rpartition('#')[0] and pid.isdigit() and pid_alive(pid) is False
+    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN or dead}
 
 
 def db_lock_text(i):

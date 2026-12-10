@@ -274,6 +274,11 @@ patch(IC, "        k('<Control-n>', lambda e: self.add_new())\n", '')
 patch(IC, "        f.add_command(label=\"Add this week's new files\", command=self.add_new)\n", '')
 patch(IC, "        f.add_command(label='Open the PPC-SQL folder', command=lambda: os.startfile(HERE))\n", '')
 patch(IC, "        t.add_command(label='What is missing ...', command=self.show_missing)\n", '')
+# shared load lock: one held by this PC's own importer that is no longer running (crash, closed, updated) is left over at once, not after 90 min
+patch(os.path.join(CORE, 'app_tools.py'), "    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN}\n",
+      "    who, _, pid = (h[0] or '').rpartition('#')\n"
+      "    dead = who == me().rpartition('#')[0] and pid.isdigit() and pid_alive(pid) is False\n"
+      "    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN or dead}\n")
 
 # no start-up splash: the Importer only runs docked in PMS MANAGER, whose tile already says "Opening ..."
 patch(IC, '            self._close_splash = extras.splash(self)\n', '            self._close_splash = lambda: None      # PMS MANAGER: no separate start-up window\n')
