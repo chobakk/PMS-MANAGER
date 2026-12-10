@@ -224,14 +224,32 @@ def read_grid(grid, header_row=None):
     if isinstance(header_row, tuple):
         hrows, mode = header_row
     else:
-        if header_row is None:
-            for r, cells in grid[:30]:
-                if sum(isinstance(v, str) and not v.startswith('#') for v in cells.values()) >= 2:
-                    header_row = r
-                    break
+        if header_row is None:      # PMS MANAGER: Soleh's sheets have title / report-number rows above the header: take the row
+            # with the most text cells in the first 30, plus the row right above / below when it is a second header row
+            def txt(c):
+                return len({v.strip() for v in c.values() if isinstance(v, str) and v.strip() != '' and not v.startswith('#')})      # distinct: a dragged row repeats one text
+            top = grid[:30]
+            best = max(top, key=lambda rc: (txt(rc[1]), -rc[0]))
+            hrows = [best[0]]
+            if txt(best[1]) < 2:
+                hrows = [grid[0][0]]
             else:
-                header_row = grid[0][0]
-        hrows, mode = [header_row], '+'
+                near = {r: c for r, c in top}
+                tcols = [k for k, v in best[1].items() if isinstance(v, str) and v.strip()]
+                for r in (best[0] - 1, best[0] + 1):
+                    c = near.get(r)      # a second header row: enough text, and no numbers under the header's text cells
+                    if c and txt(c) >= 3 and 2 * txt(c) >= txt(best[1]) and txt(c) > sum(isinstance(c.get(k), float) for k in tcols):
+                        hrows.append(r)
+
+                def dates(c):
+                    return sum(isinstance(v, float) and v.is_integer() and 20000 < v < 80000 for v in c.values())
+                above = [(dates(c), r) for r, c in top if r < min(hrows)]
+                if above and max(above)[0] >= 10:      # a row of plan dates above the header (CBS, Overall PMS): keeps the date columns
+                    hrows.append(max(above)[1])
+                hrows.sort()
+        else:
+            hrows = [header_row]
+        mode = '+'
     byrow = {r: c for r, c in grid if r in hrows}
     head = {}
     for k in sorted({k for r in hrows for k in byrow.get(r, {})}):
@@ -246,7 +264,8 @@ def read_grid(grid, header_row=None):
             for v in vals:                      # 'Activity ID' over 'Activity ID' -> once
                 if v not in out:
                     out.append(v)
-            head[k] = ' '.join(out)
+            dv = [v for v in out if re.fullmatch(r'\d{4}-\d{2}-\d{2}', v)]      # PMS MANAGER: a date over/under a counter or label -> the date
+            head[k] = dv[0] if dv and len(hrows) > 1 else ' '.join(out)
     data = [(r, c) for r, c in grid if r > max(hrows)]
     used = sorted({k for _, c in data for k in c} | set(head))
     names, seen = {}, set()
