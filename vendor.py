@@ -278,7 +278,16 @@ patch(IC, "        t.add_command(label='What is missing ...', command=self.show_
 patch(os.path.join(CORE, 'app_tools.py'), "    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN}\n",
       "    who, _, pid = (h[0] or '').rpartition('#')\n"
       "    dead = who == me().rpartition('#')[0] and pid.isdigit() and pid_alive(pid) is False\n"
-      "    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN or dead}\n")
+      "    return {'holder': h[0], 'what': h[1], 'since': h[2], 'quiet_min': q, 'stale': q >= DB_LOCK_STALE_MIN or dead, 'dead': dead}\n")
+# PMS MANAGER closes the Importer with taskkill, so its lock stays: a lock left on this PC is cleared without asking; another PC's lock can be forced open after a warning
+patch(IC, "        if messagebox.askyesno('Left-over lock', ",
+      "        if li['alive'] is False or messagebox.askyesno('Left-over lock', ")
+patch(IC, "        if i.get('stale') and messagebox.askyesno('Left-over shared lock', ",
+      "        if i.get('stale') and (i.get('dead') or messagebox.askyesno('Left-over shared lock', ")
+patch(IC, "'It looks left over (PC switched off or crashed). Clear it and continue?'):\n",
+      "'It looks left over (PC switched off or crashed). Clear it and continue?')):\n")
+patch(IC, "        messagebox.showwarning('Another PC is loading', f'Cannot {what} now: {T.db_lock_text(i)} is loading into the database.\\n\\n'\n                               'Two loads at the same time break each other. Try again in a few minutes.')\n        return False\n",
+      "        if messagebox.askyesno('Another PC is loading', f'{T.db_lock_text(i)} is loading into the database.\\n\\n'\n                               'Two loads at the same time break each other. Only if that PC is not really loading now: '\n                               'force the lock open and continue?', default='no'):\n            T.db_lock_clear()\n            return self.lock_ok(what)\n        return False\n")
 
 # no start-up splash: the Importer only runs docked in PMS MANAGER, whose tile already says "Opening ..."
 patch(IC, '            self._close_splash = extras.splash(self)\n', '            self._close_splash = lambda: None      # PMS MANAGER: no separate start-up window\n')

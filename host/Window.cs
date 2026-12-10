@@ -340,7 +340,11 @@ class MainForm : Form
     void KillAll()
     {
         if (mon != null) Apps.Kill(mon.P);
+        int pid = 0; try { if (impProc != null) pid = impProc.Id; } catch { }
         Apps.Kill(impProc);
+        if (pid != 0)      // the killed Importer cannot free its shared load lock itself (app_tools.me() = USERNAME@COMPUTERNAME#pid)
+            try { Db.Q("IF OBJECT_ID('etl.AppLock') IS NOT NULL UPDATE etl.AppLock SET Holder = NULL, What = NULL WHERE Name = 'load' AND Holder = @h",
+                       Db.P("h", Environment.GetEnvironmentVariable("USERNAME") + "@" + Environment.GetEnvironmentVariable("COMPUTERNAME") + "#" + pid)); } catch { }
         mon = null; impProc = null; impWnd = IntPtr.Zero;
     }
 

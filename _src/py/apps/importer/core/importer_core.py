@@ -2343,12 +2343,15 @@ class App(EmbedRoot):
         if got:
             return True
         i = T.db_lock_info() or other or {}
-        if i.get('stale') and messagebox.askyesno('Left-over shared lock', f"{T.db_lock_text(i)} has not reported for {i.get('quiet_min')} minutes.\n\n"
-                                                  'It looks left over (PC switched off or crashed). Clear it and continue?'):
+        if i.get('stale') and (i.get('dead') or messagebox.askyesno('Left-over shared lock', f"{T.db_lock_text(i)} has not reported for {i.get('quiet_min')} minutes.\n\n"
+                                                  'It looks left over (PC switched off or crashed). Clear it and continue?')):
             T.db_lock_clear()
             return T.db_lock_acquire(f'PMS MANAGER Importer: {what}')[0]
-        messagebox.showwarning('Another PC is loading', f'Cannot {what} now: {T.db_lock_text(i)} is loading into the database.\n\n'
-                               'Two loads at the same time break each other. Try again in a few minutes.')
+        if messagebox.askyesno('Another PC is loading', f'{T.db_lock_text(i)} is loading into the database.\n\n'
+                               'Two loads at the same time break each other. Only if that PC is not really loading now: '
+                               'force the lock open and continue?', default='no'):
+            T.db_lock_clear()
+            return self.lock_ok(what)
         return False
 
     def file_lock_ok(self, what='load'):
@@ -2360,7 +2363,7 @@ class App(EmbedRoot):
                                    'Two loads at the same time break each other. Wait until it finishes '
                                    '(the bottom right corner shows when the lock is free).')
             return False
-        if messagebox.askyesno('Left-over lock', f'The lock is {T.lock_text(li)}.\n\nThat program is not running any more, '
+        if li['alive'] is False or messagebox.askyesno('Left-over lock', f'The lock is {T.lock_text(li)}.\n\nThat program is not running any more, '
                                'so the lock is left over (a crash or a stopped load). Clear it and continue?'):
             T.clear_lock()
             return True
