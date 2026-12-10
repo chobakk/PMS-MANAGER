@@ -56,7 +56,7 @@ def pct(v, digits=2):
 
 def open_file(path):
     if not os.path.exists(path):
-        messagebox.showwarning('Not found', f'The file is not there any more (or the Z: drive is not connected):\n\n{path}')
+        messagebox.showwarning('Not found', f'The file is not there any more (or its drive is not connected):\n\n{path}')
         return
     os.startfile(path)
 

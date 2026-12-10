@@ -859,7 +859,7 @@ class App(EmbedRoot):
         B = lambda text, cmd, help_, **k: tip(ttk.Button(bar, text=text, command=cmd, **k), help_)
         B("★ Add this week's new files", self.add_new, 'New or re-saved daily PMS, weekly DBs and 6 Month Plan files - '
           'exactly what the automatic load would take now.  (Ctrl+N)', style='Big.TButton').pack(side='left', padx=3)
-        B('What is missing ...', self.show_missing, 'Look through all of Z: for files that are not in the database yet.').pack(side='left', padx=3)
+        B('What is missing ...', self.show_missing, 'Look through your folders (File > Folders) for files that are not in the database yet.').pack(side='left', padx=3)
         ttk.Separator(bar, orient='vertical').pack(side='left', fill='y', padx=6)
         B('Add files ...', self.add_files, 'Pick files by hand.  (Ctrl+O)').pack(side='left', padx=3)
         B('Add folder ...', self.add_folder, 'A whole folder: PMS / weekly / 6M / cost files as tables, and every other '
@@ -2420,7 +2420,7 @@ class App(EmbedRoot):
         if any(j.path.lower() == folder.lower() and isinstance(j, LibJob) for j in self.jobs):
             return
         if not special and not os.path.isdir(folder):
-            messagebox.showwarning('Documents', f'The folder is not reachable (is Z: connected?):\n{folder}')
+            messagebox.showwarning('Documents', f'The folder is not reachable (is its drive connected?):\n{folder}')
             return
         j = LibJob(folder, 'Documents: ' + label)
         self.jobs.append(j)
@@ -2536,7 +2536,7 @@ class App(EmbedRoot):
 
     def add_new(self):
         """what the automatic load would pick up now (same rules): new / re-saved daily PMS, weekly DBs, 6M plan"""
-        self.status.set("Looking for this week's new files on Z: ...")
+        self.status.set("Looking for this week's new files in your folders ...")
 
         def work():
             try:

@@ -883,7 +883,7 @@ def late_daily_check(now=None, hour=10):
     st['reminded'] = now.date().isoformat()
     with open(REMIND_STATE, 'w', encoding='utf-8') as fh:
         json.dump(st, fh)
-    return f'The daily PMS file of {jalali(want)} ({want}) is not on Z: yet (checked {now:%H:%M}).'
+    return f'The daily PMS file of {jalali(want)} ({want}) is not in the daily-report folder yet (checked {now:%H:%M}).'
 
 
 def rows_to_xlsx(path, sheet, cols, rows):
