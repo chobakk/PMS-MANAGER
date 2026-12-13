@@ -75,6 +75,10 @@ static class U
     [STAThread]
     static int Main(string[] args)
     {
+        /* an error that would close the app without a word: write it to crash.log next to the data, and say where */
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Crash(e.Exception, false); };
+        AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e) { Crash(e.ExceptionObject as Exception, true); };
         if (Array.IndexOf(args, "--check-updates") >= 0)      // About > Check for updates in the Importer or Site Monitor
         {
             Application.EnableVisualStyles();
@@ -97,6 +101,13 @@ static class U
             Run();
         }
         return 0;
+    }
+
+    static void Crash(Exception e, bool ending)
+    {
+        string log = Path.Combine(DataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name), "crash.log");
+        try { Directory.CreateDirectory(Path.GetDirectoryName(log)); File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + VerText + "\r\n" + e + "\r\n\r\n"); } catch { }
+        try { MessageBox.Show("PMS MANAGER hit an error" + (ending ? " and has to close" : "") + ":\r\n" + (e == null ? "unknown" : e.Message) + "\r\n\r\nDetails: " + log, Name, MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
     }
 
     /* the update started the new version: close the open (older) PMS MANAGER windows so it can take over */

@@ -21,10 +21,10 @@ static class Apps
         si.EnvironmentVariables["PMS_DATA"] = U.DataDir;
         si.EnvironmentVariables["PMS_SERVER"] = Db.Server;
         si.EnvironmentVariables["PMS_EMBEDDED"] = "1";
-        si.EnvironmentVariables["PMS_HOST_EXE"] = Application.ExecutablePath;
+        si.EnvironmentVariables["PMS_HOST_EXE"] = Application.ExecutablePath;      // About > Check for updates in the Importer / Site Monitor runs it with --check-updates
         si.EnvironmentVariables["PMS_VERSION"] = U.VerText; si.EnvironmentVariables["PMS_CHECKER"] = Updater.CheckerVersion;      // the About of both apps shows the one PMS MANAGER version
         string changes = Path.Combine(U.DataDir, "changes.txt");      // and its last 10 changes, one "date<TAB>text" a line
-        try { File.WriteAllLines(changes, Array.ConvertAll(U.Changes, c => c.Replace("\r\n", "\t"))); si.EnvironmentVariables["PMS_CHANGES"] = changes; } catch { }      // About > Check for updates in the Importer / Site Monitor runs it with --check-updates
+        try { File.WriteAllLines(changes, Array.ConvertAll(U.Changes, c => c.Replace("\r\n", "\t"))); si.EnvironmentVariables["PMS_CHANGES"] = changes; } catch { }
         si.EnvironmentVariables["UNIV_DATA"] = U.DataDir;
         si.EnvironmentVariables["PPC_DATA"] = Path.Combine(U.DataDir, "importer");
         si.EnvironmentVariables["PPC_CONN_FILE"] = conn;
@@ -385,13 +385,15 @@ class MainForm : Form
         t1.BackColor = Color.White; t2.BackColor = Color.White;
         byte[] lg = U.Raw("soleh_logo.png");
         if (lg != null) { PictureBox pb = new PictureBox(); pb.Image = Image.FromStream(new MemoryStream(lg)); pb.SizeMode = PictureBoxSizeMode.Zoom; pb.Size = new Size(204, 82); pb.Location = new Point(18, 12); t1.Controls.Add(pb); }
-        Label l = new Label(); l.AutoSize = false; l.Location = new Point(18, 120); l.Size = new Size(560, 320);
+        Label l = new Label(); l.UseMnemonic = false; l.AutoSize = false;      // UseMnemonic: show the "&" of the ODCC line l.Location = new Point(18, 120); l.Size = new Size(560, 320);
         l.Text = U.Name + "  -  " + U.Company + "\n\nDeveloper: " + U.Developer + "\n" + U.Odcc + "\n" + U.DevEmail + "     " + U.DevPhone +
                  "\n\nApp version " + U.VerText + "      Update checker version " + Updater.CheckerVersion + " (GitHub releases, at every start)\n\nThe Importer loads the daily and weekly files into this company's own database; Site Monitor shows them: progress, plot map, charts, documents and daily reports.";
         t1.Controls.Add(l);
         Button up = new Button(); up.Text = "Check for updates"; up.AutoSize = true; up.Location = new Point(18, 400);
         up.Click += delegate { f.Cursor = Cursors.WaitCursor; bool restart = Updater.Check(true); f.Cursor = Cursors.Default; if (restart) { f.Close(); Close(); } };
         t1.Controls.Add(up);
+        Button ok = new Button(); ok.Text = "OK"; ok.AutoSize = true; ok.Location = new Point(500, 400); ok.DialogResult = DialogResult.OK;
+        t1.Controls.Add(ok); f.AcceptButton = ok; f.CancelButton = ok;      // Enter and Esc close it
         TextBox tb = new TextBox(); tb.Multiline = true; tb.ReadOnly = true; tb.ScrollBars = ScrollBars.Vertical; tb.Dock = DockStyle.Fill; tb.BorderStyle = BorderStyle.None; tb.BackColor = Color.White;
         tb.Text = string.Join("\r\n\r\n", U.Changes);
         t2.Controls.Add(tb);
