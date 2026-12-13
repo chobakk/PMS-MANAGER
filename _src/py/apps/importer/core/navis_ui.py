@@ -55,6 +55,15 @@ def helper(*args, on_line=None):
     return rc, ''.join(err).strip()
 
 
+RELEASE_REFS = (('Release', 'ExeSha256'), ('ReleaseFile', 'Sha256'), ('AppReleaseFile', 'Sha256'))
+
+
+def release_guard():
+    """keep stored contents an app release still uses; only the release tables this database has (Soleh's may have none)"""
+    got = db.query('SELECT ' + ', '.join(f"CASE WHEN OBJECT_ID('sitemon.{t}') IS NULL THEN 0 ELSE 1 END" for t, _ in RELEASE_REFS))[0]
+    return ''.join(f' AND NOT EXISTS (SELECT 1 FROM sitemon.{t} x WHERE x.{c} = b.Sha256)' for (t, c), g in zip(RELEASE_REFS, got) if str(g) == '1')
+
+
 def upload_one(path, note, say, progress):
     """store one file; returns 'stored' / 'skipped' / raises"""
     fn = os.path.basename(path)
@@ -284,8 +293,7 @@ class NavisWindow(D.Panel):
             r = db.query("SET NOCOUNT ON; DECLARE @gone TABLE (Sha256 char(64)); "
                          "DELETE FROM sitemon.Model3D OUTPUT deleted.Sha256 INTO @gone; "
                          "DELETE b FROM sitemon.Blob b WHERE b.Sha256 IN (SELECT Sha256 FROM @gone) AND NOT EXISTS (SELECT 1 FROM sitemon.Model3D x WHERE x.Sha256 = b.Sha256) "
-                         "AND NOT EXISTS (SELECT 1 FROM sitemon.Release x WHERE x.ExeSha256 = b.Sha256) AND NOT EXISTS (SELECT 1 FROM sitemon.ReleaseFile x WHERE x.Sha256 = b.Sha256) "
-                         "AND NOT EXISTS (SELECT 1 FROM sitemon.AppReleaseFile x WHERE x.Sha256 = b.Sha256); SELECT COUNT(*) FROM @gone")
+                         + release_guard() + "; SELECT COUNT(*) FROM @gone")
             return r[-1][0] if r else '?'
         self.run_bg(work, lambda k: self.say(f'3D map deleted: {k} files removed from the database.'))
 
