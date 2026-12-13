@@ -44,9 +44,12 @@ foreach ($n in 'PPC_Soleh', 'PPC_Soleh_Docs') { if (Test-Path "$root\db\template
 # version + update source: 1.1.0 and no repo on this PC (never updates); the GitHub build sets PMS_VERSION=1.1.<run> and PMS_REPO=owner/name
 $ver = if ($env:PMS_VERSION) { $env:PMS_VERSION } else { '1.1.0' }
 $info = "$work\build_info.cs"
+# About > Last 10 changes: the last 10 commit subjects (they are written for users); none when git is missing
+$chg = @(); try { [Console]::OutputEncoding = [Text.Encoding]::UTF8; $chg = @(git -C $root -c i18n.logOutputEncoding=utf-8 log -10 --no-merges --date=short --format='%ad%x09%s' 2>$null) } catch { }
+$chg = @($chg | Where-Object { $_ -match "`t" } | ForEach-Object { $d, $s = $_ -split "`t", 2; '"' + $d + '\r\n' + $s.Replace('\', '\\').Replace('"', '\"') + '"' })
 Set-Content $info -Encoding UTF8 -Value @(
   "[assembly: System.Reflection.AssemblyVersion(`"$ver.0`")]", "[assembly: System.Reflection.AssemblyFileVersion(`"$ver.0`")]",
-  "static class BuildInfo { public const string Repo = `"$($env:PMS_REPO)`"; }")
+  "static class BuildInfo { public const string Repo = `"$($env:PMS_REPO)`"; public static readonly string[] Changes = { $($chg -join ', ') }; }")
 $wargs = @("-win32icon:$root\host\soleh.ico", '-r:System.IO.Compression.dll', '-r:System.IO.Compression.FileSystem.dll') + $r
 $exe = "$root\dist\PMS MANAGER.exe"
 & $csc -nologo -optimize -target:winexe -platform:x64 "-out:$exe" @wargs -r:System.dll -r:System.Data.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Security.dll "-r:$lib\Microsoft.Web.WebView2.Core.dll" "-r:$lib\Microsoft.Web.WebView2.WinForms.dll" "$root\host\Host.cs" "$root\host\Window.cs" "$root\host\Update.cs" $info | Where-Object { $_ -notmatch 'warning' }

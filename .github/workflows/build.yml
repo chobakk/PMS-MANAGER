@@ -12,6 +12,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20      # About > Last 10 changes reads the git history
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'

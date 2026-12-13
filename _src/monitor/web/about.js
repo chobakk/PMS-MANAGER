@@ -13,13 +13,13 @@ async function showAbout(tab = 'about') {
         <div class="mut small">Read-only daily view of the PMS MANAGER database - no internet needed.</div></div></div>
       <div class="tabs" id="abTabs">${[['about', 'About'], ['new', 'Changes &amp; latest updates']].map(([k, l]) => `<button data-k="${k}" class="${k === t ? 'on' : ''}">${l}${k === 'new' && rel.length ? `<span class="n">${rel.length}</span>` : ''}</button>`).join('')}</div>
       <div class="ab-body">${t === 'about' ? `
-        <div class="ab-tag"><div class="pd">Developer: ${esc(a.developer)}</div><div class="po">Soleh Iran</div>
+        <div class="ab-tag"><div class="pd">Developer: ${esc(a.developer)}</div><div class="po">ODCC - Oil Design and Construction Co. | Planning &amp; Project Control</div>
         <div>Email: ${esc(a.email)}</div><div>Phone: <span dir="ltr">${esc(a.phone)}</span></div></div>
         <div class="kv2">        <span>App version</span><b>${esc(a.version)}</b><span>Update checker version</span><b>${esc(a.checker)}</b><span>Database</span><span>${esc(a.server)} · PPC_Soleh (read only)</span>
-        <span>Updates</span><span>checked at every start and every 20 minutes${a.lastCheck ? ` · last check ${esc(a.lastCheck)}` : ''}${a.updError ? ` · <span class="down">${esc(a.updError)}</span>` : ''}</span>
+        <span>Updates</span><span>${a.host ? 'with PMS MANAGER, checked at every start' : 'checked at every start and every 20 minutes'}${a.lastCheck ? ` · last check ${esc(a.lastCheck)}` : ''}${a.updError ? ` · <span class="down">${esc(a.updError)}</span>` : ''}</span>
         <span>This file</span><span class="small" style="word-break:break-all">${esc(a.exe)}</span></div>
         <div class="btns" style="justify-content:flex-start"><button class="btn" id="abCheck">↻ Check for updates</button>${a.pending ? `<button class="btn pri" id="abUpd">Install version ${esc(a.pending)} and restart</button>` : ''}<span id="abMsg" class="mut small"></span></div>`
-      : (rel.length ? rel.map(r => `<div class="rel"><div class="rh"><b>Version ${esc(r.v)}</b>${r.v === a.version ? ' <span class="pill b">this one</span>' : ''}<span class="mut small">${esc(r.at)}</span></div><div class="rn">${md(r.notes)}</div></div>`).join('') : '<div class="empty">no releases on the server yet</div>')}</div>
+      : (rel.length ? rel.map(r => `<div class="rel"><div class="rh"><b>${r.v ? 'Version ' + esc(r.v) : ''}</b>${r.v && r.v === a.version ? ' <span class="pill b">this one</span>' : ''}<span class="mut small">${esc(r.at)}</span></div><div class="rn">${md(r.notes)}</div></div>`).join('') : '<div class="empty">no releases on the server yet</div>')}</div>
       <div class="btns"><button class="btn pri" id="abClose">Close</button></div>`;
     $('#abTabs', el).onclick = e => { const b = e.target.closest('button'); if (b) draw(b.dataset.k); };
     $('#abClose', el).onclick = closeModal;

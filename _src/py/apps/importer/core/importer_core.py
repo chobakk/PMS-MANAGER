@@ -3144,7 +3144,7 @@ class MissingDialog(tk.Toplevel):
         self.app = app
         self.title('What is missing in the database')
         self.geometry('1150x600')
-        self.v = tk.StringVar(value='Looking through Z: (this takes a minute) ...')
+        self.v = tk.StringVar(value='Looking through your folders (this takes a minute) ...')
         ttk.Label(self, textvariable=self.v, font=('Segoe UI', 10, 'bold')).pack(anchor='w', padx=8, pady=6)
         fr = ttk.Frame(self)
         fr.pack(fill='both', expand=True, padx=6)
@@ -3199,7 +3199,7 @@ class MissingDialog(tk.Toplevel):
         for r in rows:
             n[r['kind']] = n.get(r['kind'], 0) + 1
         self.v.set(f'{len(rows)} file(s) not in the database: ' + ', '.join(f'{k} {v}' for k, v in n.items())
-                   if rows else 'Nothing missing - every file on Z: is in the database.')
+                   if rows else 'Nothing missing - every file in your folders is in the database.')
 
     def add(self, everything):
         iids = self.t.get_children() if everything else self.t.selection()
@@ -3587,7 +3587,7 @@ class ExportPanel(ttk.Frame):
         self.app = app
         self.stop_flag = False
         tk.Label(self, text='Export from the database in your own formats', font=('Segoe UI', 13, 'bold'), fg=TEAL).pack(anchor='w', padx=12, pady=(12, 2))
-        ttk.Label(self, text='Everything comes from the database (nothing is copied from Z:). Daily PMS and Mobilization are written into '
+        ttk.Label(self, text='Everything comes from the database (nothing is copied from your folders). Daily PMS and Mobilization are written into '
                              'YOUR template: cells with values get the database values, cells with formulas stay formulas and are '
                              'recalculated, all formats and sheets stay. Weekly DBs, Cost and the 6 Month Plan come as a database '
                              'workbook with the same sheets and columns. One file per date.', wraplength=560, justify='left').pack(anchor='w', padx=12)
@@ -3882,23 +3882,28 @@ class AboutDialog(tk.Toplevel):
         box = tk.Frame(head, bg='white')
         box.pack(side='left')
         L(box, 'PMS MANAGER Importer', fg='#1f6f8b', font=('Segoe UI', 18, 'bold'))
-        L(box, f'Version {VERSION}', fg='#555', font=('Segoe UI', 9))
+        ver = os.environ.get('PMS_VERSION') or VERSION      # inside PMS MANAGER: its one version (GitHub release)
+        L(box, f'Version {ver}', fg='#555', font=('Segoe UI', 9))
         L(box, 'Loads Soleh Iran\'s daily reports and every other project file\n'
                'into the PPC_Soleh database - no internet needed.', font=('Segoe UI', 9))
-        try:      # the last 10 releases of the app (the same releases the self-update installs)
-            rows = [r for r in db.query('EXEC PPC_Soleh.sitemon.usp_AppNotes @app = \'importer\'') if len(r) == 4]
-        except Exception as e:
-            print('About: release list not available:', e)
-            rows = []
+        rows = []
+        try:      # the last 10 changes of PMS MANAGER (its updates cover this app): file written by PMS MANAGER, "date<TAB>text" a line
+            with open(os.environ['PMS_CHANGES'], encoding='utf-8-sig') as f:
+                rows = [('', '', *ln.rstrip('\r\n').split('\t', 1)) for ln in f if '\t' in ln][:10]
+        except Exception:
+            try:      # run on its own: the release list in the database
+                rows = [r for r in db.query('EXEC PPC_Soleh.sitemon.usp_AppNotes @app = \'importer\'') if len(r) == 4]
+            except Exception as e:
+                print('About: release list not available:', e)
         nb = ttk.Notebook(self)
         nb.pack(fill='both', expand=True, padx=14)
         a = tk.Frame(nb, bg='white', padx=14, pady=10)
         nb.add(a, text='About')
         L(a, 'Developer: Mostafa Davoodi', fg='#1f6f8b', font=('Segoe UI', 11, 'bold'))
-        L(a, 'Soleh Iran', fg='#777', font=('Segoe UI', 8))
+        L(a, 'ODCC - Oil Design and Construction Co. | Planning & Project Control', fg='#777', font=('Segoe UI', 8))
         L(a, 'Email: chobakk72@gmail.com\nPhone: +989035585175', font=('Segoe UI', 9))
-        L(a, f'\nApp version: {VERSION}' + (f'  (release {rows[0][0]})' if rows else '') +
-             f'\nUpdate checker version: {app_update.CHECKER_VERSION}\n{os.environ.get("PPC_SYNC_RESULT", "")}',
+        L(a, f'\nApp version: {ver}' + (f'  (release {rows[0][0]})' if rows and rows[0][0] else '') +
+             f'\nUpdate checker version: {os.environ.get("PMS_CHECKER") or app_update.CHECKER_VERSION}\n{os.environ.get("PPC_SYNC_RESULT", "")}',
           font=('Segoe UI', 9), wraplength=520)
         c = tk.Frame(nb, bg='white')
         nb.add(c, text='Changes & latest updates')
@@ -3908,7 +3913,7 @@ class AboutDialog(tk.Toplevel):
         sb.pack(side='right', fill='y')
         t.pack(side='left', fill='both', expand=True)
         for r in rows:
-            t.insert('end', f'Release {r[0]}   {r[2]}\n{r[3]}\n\n')
+            t.insert('end', (f'Release {r[0]}   ' if r[0] else '') + f'{r[2]}\n{r[3]}\n\n')
         if not rows:
             t.insert('end', 'The list of changes cannot be read from the server right now.')
         t.configure(state='disabled')
@@ -3916,6 +3921,13 @@ class AboutDialog(tk.Toplevel):
         bar.pack(pady=12)
         ttk.Button(bar, text='Check for updates', command=self.check_updates).pack(side='left', padx=6)
         ttk.Button(bar, text='OK', command=self.destroy).pack(side='left', padx=6)
+        self.bind('<Return>', lambda e: self.destroy())
+        self.bind('<Escape>', lambda e: self.destroy())
+        self.update_idletasks()
+        x = app.winfo_rootx() + (app.winfo_width() - self.winfo_width()) // 2
+        y = app.winfo_rooty() + (app.winfo_height() - self.winfo_height()) // 3
+        self.geometry(f'+{max(x, 0)}+{max(y, 0)}')
+        self.grab_set()
 
     def check_updates(self):
         """the whole PMS MANAGER updates as one (GitHub): its main program checks and says the result"""
@@ -3924,13 +3936,6 @@ class AboutDialog(tk.Toplevel):
             messagebox.showinfo('Check for updates', 'Updates come with PMS MANAGER: open the Importer from PMS MANAGER and check again.', parent=self)
             return
         subprocess.Popen([host, '--check-updates'])
-        self.bind('<Return>', lambda e: self.destroy())
-        self.bind('<Escape>', lambda e: self.destroy())
-        self.update_idletasks()
-        x = app.winfo_rootx() + (app.winfo_width() - self.winfo_width()) // 2
-        y = app.winfo_rooty() + (app.winfo_height() - self.winfo_height()) // 3
-        self.geometry(f'+{max(x, 0)}+{max(y, 0)}')
-        self.grab_set()
 
 
 class OtherDialog(tk.Toplevel):

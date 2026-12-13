@@ -29,7 +29,9 @@ static class U
 {
     public const string Name = "PMS MANAGER", Company = "Soleh Iran";
     public const string Developer = "Mostafa Davoodi", DevEmail = "chobakk72@gmail.com", DevPhone = "+989035585175";
-    public static readonly string[] Changes = { "1.0.0   2026-12-02\r\nFirst version: Importer and Site Monitor in one window, own database, move the database to another PC." };
+    public const string Odcc = "ODCC - Oil Design and Construction Co. | Planning & Project Control";
+    /* the last 10 changes: written by build.ps1 from the git history (date + what changed, for users) */
+    public static string[] Changes { get { return BuildInfo.Changes.Length > 0 ? BuildInfo.Changes : new string[] { "2026-12-02\r\nFirst version: Importer and Site Monitor in one window, own database, move the database to another PC." }; } }
     public static string DataDir, AppDir, BinDir;
     public static string VerText { get { Version v = Assembly.GetExecutingAssembly().GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; } }
 
