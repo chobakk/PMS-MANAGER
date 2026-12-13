@@ -1102,7 +1102,7 @@ def export_by_date(d, kinds, out_dir, original=True, log=lambda s: None):
             dst = os.path.join(out_dir, f'{label} {day} (from database).xlsx')
             rows_to_xlsx_multi(dst, sheets)
             done.append(dst)
-            why = 'original not found on Z:' if original else 'rebuilt as asked'
+            why = 'original not found in your folders' if original else 'rebuilt as asked'
             log(f'{label} {T_both(day)}{when}: {why} - rebuilt from the database ({", ".join(s[0] for s in sheets)})')
         except Exception as e:
             log(f'{label}: FAILED {str(e)[:300]}')

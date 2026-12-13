@@ -226,8 +226,21 @@ static class Api
             if (ds.Tables.Count > 1) { rel = Json.Table(ds.Tables[0]); notes = Json.Table(ds.Tables[1]); }
         }
         catch { }
-        return "{\"name\":" + Json.Str(App.Name) + ",\"version\":" + Json.Str(App.VerText) + ",\"developer\":" + Json.Str(App.Developer) + ",\"email\":" + Json.Str(App.DevEmail) +
-               ",\"phone\":" + Json.Str(App.DevPhone) + ",\"checker\":" + Json.Str(Updater.CheckerVersion) + ",\"exe\":" + Json.Str(System.Windows.Forms.Application.ExecutablePath) + ",\"updatedFrom\":" + Json.Str(App.UpdatedFrom) +
+        string host = Environment.GetEnvironmentVariable("PMS_VERSION");      // inside PMS MANAGER: its one version, update checker and last 10 changes
+        if (host != null)
+            try
+            {
+                StringBuilder r = new StringBuilder();
+                foreach (string ln in System.IO.File.ReadAllLines(Environment.GetEnvironmentVariable("PMS_CHANGES")))
+                {
+                    string[] p = ln.Split(new char[] { '\t' }, 2);
+                    if (p.Length == 2) r.Append(r.Length == 0 ? "" : ",").Append("[\"\"," + Json.Str(p[0]) + "," + Json.Str(p[1]) + "]");
+                }
+                rel = "{\"cols\":[\"v\",\"at\",\"notes\"],\"rows\":[" + r + "]}";
+            }
+            catch { }
+        return "{\"name\":" + Json.Str(App.Name) + ",\"version\":" + Json.Str(host ?? App.VerText) + ",\"host\":" + (host == null ? "0" : "1") + ",\"developer\":" + Json.Str(App.Developer) + ",\"email\":" + Json.Str(App.DevEmail) +
+               ",\"phone\":" + Json.Str(App.DevPhone) + ",\"checker\":" + Json.Str(Environment.GetEnvironmentVariable("PMS_CHECKER") ?? Updater.CheckerVersion) + ",\"exe\":" + Json.Str(System.Windows.Forms.Application.ExecutablePath) + ",\"updatedFrom\":" + Json.Str(App.UpdatedFrom) +
                ",\"pending\":" + (Updater.Pending == null ? "null" : Json.Str(Updater.Pending.Version)) + ",\"lastCheck\":" + Json.Str(Updater.LastCheck) + ",\"updError\":" + Json.Str(Updater.LastError) +
                ",\"server\":" + Json.Str(Db.Server) + ",\"releases\":" + rel + ",\"notes\":" + notes + "}";
     }

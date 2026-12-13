@@ -1,0 +1,36 @@
+# Every pull request: build PMS MANAGER.exe on Windows WITHOUT releasing it, and keep the exe (and the self-test copy) as a download to try first.
+name: test build
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Python packages
+        run: python -m pip install --disable-pip-version-check pyinstaller pyodbc pymssql cryptography pillow pymupdf pywin32 arabic-reshaper python-bidi numpy
+      - name: Build
+        shell: powershell
+        env:
+          PMS_VERSION: 1.2.0
+          PMS_WORK: ${{ runner.temp }}\pms
+        run: |
+          $env:PMS_PY = (Get-Command python).Source
+          New-Item -ItemType Directory -Force $env:PMS_WORK | Out-Null
+          .\build.ps1
+          Copy-Item "$env:PMS_WORK\pmsm\app\PMS MANAGER.exe" "dist\PMS MANAGER selftest.exe"
+      - name: Python files compile
+        run: python -m compileall -q _src/py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-build
+          path: |
+            dist/*.exe
+            ${{ runner.temp }}\pms\*.log

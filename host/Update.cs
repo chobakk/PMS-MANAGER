@@ -11,6 +11,7 @@ using System.Windows.Forms;
 
 static class Updater
 {
+    public const string CheckerVersion = "1.1";      // raise when the way of updating changes
     public static string Exe { get { return Application.ExecutablePath; } }
 
     /* true = a new copy was started: this one must exit. manual (About > Check for updates): also say when there is nothing new */
