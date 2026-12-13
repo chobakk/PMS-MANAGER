@@ -55,6 +55,15 @@ def helper(*args, on_line=None):
     return rc, ''.join(err).strip()
 
 
+RELEASE_REFS = (('Release', 'ExeSha256'), ('ReleaseFile', 'Sha256'), ('AppReleaseFile', 'Sha256'))
+
+
+def release_guard():
+    """keep stored contents an app release still uses; only the release tables this database has (Soleh's may have none)"""
+    got = db.query('SELECT ' + ', '.join(f"CASE WHEN OBJECT_ID('sitemon.{t}') IS NULL THEN 0 ELSE 1 END" for t, _ in RELEASE_REFS))[0]
+    return ''.join(f' AND NOT EXISTS (SELECT 1 FROM sitemon.{t} x WHERE x.{c} = b.Sha256)' for (t, c), g in zip(RELEASE_REFS, got) if str(g) == '1')
+
+
 def upload_one(path, note, say, progress):
     """store one file; returns 'stored' / 'skipped' / raises"""
     fn = os.path.basename(path)
@@ -284,8 +293,7 @@ class NavisWindow(D.Panel):
             r = db.query("SET NOCOUNT ON; DECLARE @gone TABLE (Sha256 char(64)); "
                          "DELETE FROM sitemon.Model3D OUTPUT deleted.Sha256 INTO @gone; "
                          "DELETE b FROM sitemon.Blob b WHERE b.Sha256 IN (SELECT Sha256 FROM @gone) AND NOT EXISTS (SELECT 1 FROM sitemon.Model3D x WHERE x.Sha256 = b.Sha256) "
-                         "AND NOT EXISTS (SELECT 1 FROM sitemon.Release x WHERE x.ExeSha256 = b.Sha256) AND NOT EXISTS (SELECT 1 FROM sitemon.ReleaseFile x WHERE x.Sha256 = b.Sha256) "
-                         "AND NOT EXISTS (SELECT 1 FROM sitemon.AppReleaseFile x WHERE x.Sha256 = b.Sha256); SELECT COUNT(*) FROM @gone")
+                         + release_guard() + "; SELECT COUNT(*) FROM @gone")
             return r[-1][0] if r else '?'
         self.run_bg(work, lambda k: self.say(f'3D map deleted: {k} files removed from the database.'))
 
@@ -337,24 +345,38 @@ class NavisWindow(D.Panel):
 UNITS_FILE = os.path.join(db.DATA_DIR, 'nav3d_units.json')
 
 
-def known_units():
-    """unit names the plug-in uses ("52", "CIVIL_SITE"): the unit files in the database, else the list saved before the last delete"""
-    import json
+def map_units():
+    """units already on the 3D map (one file each in the database)"""
     try:
-        got = [r[0][:-4] for r in db.query("SELECT Name FROM sitemon.Model3D WHERE Name LIKE '%.bin' AND Name <> 'model3d.bin'")]
+        return [r[0][:-4] for r in db.query("SELECT Name FROM sitemon.Model3D WHERE Name LIKE '%.bin' AND Name <> 'model3d.bin'")]
     except Exception:
-        got = []
+        return []
+
+
+def known_units():
+    """unit names the plug-in uses ("52", "CIVIL_SITE"): the units on the 3D map, else the list saved before the last delete,
+    else the project's unit numbers from the database (a new database has no 3D map yet, and the picker must still list units)"""
+    import json
+    got = map_units()
     if got:
         return got
     try:
-        return json.load(open(UNITS_FILE, encoding='utf-8'))
+        got = json.load(open(UNITS_FILE, encoding='utf-8'))
+        if got:
+            return got
+    except Exception:
+        pass
+    try:
+        return [r[0] for r in db.query("SELECT UnitCode FROM dim.Unit WHERE UnitCode NOT LIKE '%[^0-9]%' AND LEN(UnitCode) = 2 "
+                                       "UNION SELECT DISTINCT UnitCode FROM dim.Activity WHERE UnitCode NOT LIKE '%[^0-9]%' AND LEN(UnitCode) = 2")
+                if r and r[0]]
     except Exception:
         return []
 
 
 def save_units():
     import json
-    u = known_units()
+    u = map_units()
     if u:
         os.makedirs(os.path.dirname(UNITS_FILE), exist_ok=True)
         json.dump(u, open(UNITS_FILE, 'w', encoding='utf-8'))

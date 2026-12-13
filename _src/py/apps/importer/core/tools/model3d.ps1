@@ -30,12 +30,16 @@ if ($Command -eq 'upload') {
 # remove the 3D files not named in @keep ('|' list; '' = all) and their stored contents (+ @old: contents replaced by this upload)
 # when nothing else (another 3D file, a release) uses them
 function Remove3D($keep, $old = '') {
+    # keep contents an app release still uses; only the release tables this database has (Soleh's may have none)
+    $guard = ''
+    foreach ($r in @(@('Release', 'ExeSha256'), @('ReleaseFile', 'Sha256'), @('AppReleaseFile', 'Sha256'))) {
+        if ((Cmd "SELECT OBJECT_ID('sitemon.$($r[0])')").ExecuteScalar() -isnot [DBNull]) { $guard += " AND NOT EXISTS (SELECT 1 FROM sitemon.$($r[0]) x WHERE x.$($r[1]) = b.Sha256)" }
+    }
     $sql = "SET NOCOUNT ON; DECLARE @gone TABLE (Sha256 char(64)); " +
            "DELETE FROM sitemon.Model3D OUTPUT deleted.Sha256 INTO @gone WHERE Name NOT IN (SELECT value FROM STRING_SPLIT(@keep, '|')); " +
            "INSERT @gone SELECT value FROM STRING_SPLIT(@old, '|') WHERE value <> ''; " +
            "DELETE b FROM sitemon.Blob b WHERE b.Sha256 IN (SELECT Sha256 FROM @gone) AND NOT EXISTS (SELECT 1 FROM sitemon.Model3D x WHERE x.Sha256 = b.Sha256) " +
-           "AND NOT EXISTS (SELECT 1 FROM sitemon.Release x WHERE x.ExeSha256 = b.Sha256) AND NOT EXISTS (SELECT 1 FROM sitemon.ReleaseFile x WHERE x.Sha256 = b.Sha256) " +
-           "AND NOT EXISTS (SELECT 1 FROM sitemon.AppReleaseFile x WHERE x.Sha256 = b.Sha256); SELECT COUNT(*) FROM @gone WHERE Sha256 NOT IN (SELECT value FROM STRING_SPLIT(@old, '|'))"
+           $guard + "; SELECT COUNT(*) FROM @gone WHERE Sha256 NOT IN (SELECT value FROM STRING_SPLIT(@old, '|'))"
     $n = (Cmd $sql @{ keep = $keep; old = $old }).ExecuteScalar()
     "removed $n 3D file(s) from the database"
 }
