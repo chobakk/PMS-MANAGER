@@ -481,7 +481,8 @@ def enable_drop(win, callback):
     shell32.DragQueryFileW.argtypes = [ctypes.c_void_p, wintypes.UINT, wintypes.LPWSTR, wintypes.UINT]
     shell32.DragFinish.argtypes = [ctypes.c_void_p]
     shell32.DragAcceptFiles.argtypes = [wintypes.HWND, wintypes.BOOL]
-    hwnd = int(win.wm_frame(), 16)
+    top = win if hasattr(win, 'wm_frame') else win.winfo_toplevel()      # inside PMS MANAGER the app is a frame of the shell window
+    hwnd = int(top.wm_frame(), 16)
     state = {}
 
     def proc(h, msg, wp, lp):
