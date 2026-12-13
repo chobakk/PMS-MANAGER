@@ -1,5 +1,5 @@
 # Every push to main: build PMS MANAGER.exe on Windows and publish it as release v1.2.<run number> (1.2: above the hand-delivered local build 1.1.50).
-# The app checks the latest release when it starts and offers the update (host\Update.cs).
+# The app checks the latest release when it starts and offers the update (host\Update.cs). Publishing needs no PC: merge a tested pull request (or Actions > build > Run workflow) from any browser.
 name: build
 on:
   push:
@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:      # two quick pushes: the second waits instead of cancelling the first
+  group: release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
@@ -37,9 +40,22 @@ jobs:
           path: ${{ runner.temp }}\pms\*.log
       - name: Release notes
         shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $s = git log -1 --format=%s
-          [IO.File]::WriteAllText("$PWD/notes.md", "- $s`n`nOpen PMS MANAGER and it offers this update by itself.", (New-Object Text.UTF8Encoding $false))      # no BOM: it would show in the notes
+          # every change since the last published release (a cancelled or failed build must not drop its change from the notes)
+          $s = @()
+          try {      # JSON parsed here, not with --jq: Windows PowerShell 5.1 mangles quotes passed to gh
+            $prev = (gh api "repos/${{ github.repository }}/releases/latest" | ConvertFrom-Json).tag_name
+            if ($prev) {
+              $c = (gh api "repos/${{ github.repository }}/compare/$prev...${{ github.sha }}" | ConvertFrom-Json).commits
+              $s = @($c | Where-Object { $_.parents.Count -lt 2 } | ForEach-Object { ($_.commit.message -split "`n")[0].Trim() })
+            }
+          } catch { $s = @() }
+          if (-not $s) { $s = @(git log -1 --format=%s) }
+          [array]::Reverse($s)      # newest first
+          $b = (($s | Where-Object { $_ } | ForEach-Object { "- $_" }) -join "`n") + "`n`nOpen PMS MANAGER and it offers this update by itself."
+          [IO.File]::WriteAllText("$PWD/notes.md", $b, (New-Object Text.UTF8Encoding $false))      # no BOM: it would show in the notes
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
