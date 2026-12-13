@@ -9,7 +9,7 @@ Columns:  Match    regular expression on the file name (case ignored), the first
           Generic  1 = always the table reader, even when the main loader knows the name (layouts the loader cannot read)
 Survey of the Solehiran contractor share, 2026-12-09: daily reports (.xlsx/.xlsb), SOI weekly and the P6 .xer files keep the
 main loader; PDFs, drawings and PowerPoint go to the document library / document text as before."""
-import re
+import re, time
 from . import db
 
 SEED = [      # (Name, Match, Dataset, Generic)
@@ -45,6 +45,7 @@ SEED = [      # (Name, Match, Dataset, Generic)
 ]
 
 _cache = None
+_failed_at = 0.0
 
 
 def ensure():
@@ -59,18 +60,20 @@ CREATE TABLE imp.FileRule (RuleID int IDENTITY PRIMARY KEY, SortNo int NOT NULL,
 
 
 def rules():
-    """active rules, first match first; [] when the database cannot be reached (the app then works as before)"""
-    global _cache
-    if _cache is None:
+    """active rules, first match first; the built-in rules (SEED) when the database cannot be reached"""
+    global _cache, _failed_at
+    if _cache is None and time.time() - _failed_at > 30:      # a failed read is retried at most every 30 s (no timeout per file)
         try:
             ensure()
             rows = db.query("SELECT Name, Match, Dataset, ISNULL(Header, ''), ISNULL(Sheets, ''), CAST(Generic AS int) FROM imp.FileRule "
                             "WHERE Active = 1 ORDER BY SortNo, RuleID")
             _cache = [{'name': r[0], 'match': r[1], 'dataset': r[2], 'header': r[3] or None,
                        'sheets': [s.strip() for s in r[4].split(';') if s.strip()] or None, 'generic': r[5] == '1'} for r in rows if len(r) >= 6]
-        except Exception as e:
+        except Exception as e:      # not cached: a later call tries the database again (it may not be connected yet)
             print(f'WARNING: imp.FileRule cannot be read, built-in rules only: {e}', flush=True)
-            _cache = []
+            _failed_at = time.time()
+    if _cache is None:
+        return [{'name': n, 'match': m, 'dataset': d, 'header': None, 'sheets': None, 'generic': bool(g)} for n, m, d, g in SEED]
     return _cache
 
 
