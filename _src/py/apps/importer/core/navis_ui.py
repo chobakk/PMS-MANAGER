@@ -200,6 +200,10 @@ class NavisWindow(D.Panel):
 
         def show(rows):
             D.fill(self.tree, [[r[0], r[1], D.both(r[2]), r[3], '✔' if r[4] == '1' else '', r[5], r[6], r[7]] for r in rows])
+            if not rows and not getattr(self, 'told', False):     # a 3D map built from a file on this PC leaves this list empty: say why, once
+                self.told = True
+                self.say('No Navisworks files are stored in the database yet. The 3D map is kept separately: building it reads the file '
+                         'on this PC and does not store the file itself. Use "Upload Navisworks files ..." to keep a copy here.')
         self.run_bg(q, show)
 
     # ---- upload
