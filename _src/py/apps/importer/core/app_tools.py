@@ -459,6 +459,11 @@ def undo_snapshot(sid):
         stmts.append(f'UPDATE {t} SET [{col}] = NULL WHERE [{col}] = {sid};' if nullable else f'DELETE {t} WHERE [{col}] = {sid};')
     stmts.append(f'UPDATE dim.PlanVersion SET FromSnapshotID = NULL WHERE FromSnapshotID = {sid};')
     stmts.append(f'DELETE dim.Snapshot WHERE SnapshotID = {sid};')
+    if kind == 'DailyPMS':      # Soleh's own daily report also fills soleh.* by date (soleh.PlanCurve is the newest file's only: left as is)
+        stmts.append(f"IF OBJECT_ID('soleh.Report') IS NOT NULL DELETE soleh.Progress WHERE ReportDate = '{date}'; "
+                     f"IF OBJECT_ID('soleh.Report') IS NOT NULL DELETE soleh.Material WHERE ReportDate = '{date}'; "
+                     f"IF OBJECT_ID('soleh.Report') IS NOT NULL DELETE soleh.DayFact WHERE ReportDate = '{date}'; "
+                     f"IF OBJECT_ID('soleh.Report') IS NOT NULL DELETE soleh.Report WHERE ReportDate = '{date}';")
     db.query('SET XACT_ABORT ON; BEGIN TRAN; ' + ' '.join(stmts) + ' COMMIT;')
     notes = []
     if kind == 'DailyPMS':
@@ -491,6 +496,31 @@ def undo_import(ids):
         db.query(f"DELETE imp.ImportLog WHERE ImportID = {iid}")
         done.append(f'{tbl}')
     return f'removed {len(done)} sheet import(s): ' + ', '.join(sorted(set(done)))
+
+
+def datasets():
+    """whole datasets for "Delete data": dicts key, title, extra, kind ('snapshot' | 'import'), ids (newest first)"""
+    out = []
+    for r in db.query("SELECT SourceType, COUNT(*), CONVERT(varchar(10), MIN(DataDate), 23), CONVERT(varchar(10), MAX(DataDate), 23) "
+                      "FROM dim.Snapshot WHERE SourceType <> 'P6' GROUP BY SourceType ORDER BY 1"):
+        if len(r) == 4:
+            ids = [int(x[0]) for x in db.query(f"SELECT SnapshotID FROM dim.Snapshot WHERE SourceType = {db.lit(r[0])} ORDER BY DataDate DESC")]
+            out.append({'key': 'snap:' + r[0], 'title': r[0], 'extra': f'{r[1]} load(s), {r[2]} to {r[3]}', 'kind': 'snapshot', 'ids': ids})
+    try:
+        rows = db.query("IF OBJECT_ID('imp.ImportLog') IS NOT NULL SELECT TableName, ImportID, ISNULL(RowsLoaded, 0) FROM imp.ImportLog ORDER BY ImportID DESC")
+    except Exception:
+        rows = []
+    by = {}
+    for r in rows:
+        if len(r) == 3:
+            g = by.setdefault(r[0], {'key': 'imp:' + r[0], 'title': r[0], 'kind': 'import', 'ids': [], 'rows': 0})
+            g['ids'].append(int(r[1]))
+            g['rows'] += int(r[2] or 0)
+    for t in sorted(by):
+        g = by.pop(t)
+        g['extra'] = f"{len(g['ids'])} sheet import(s), {g.pop('rows')} rows"
+        out.append(g)
+    return out
 
 
 # ================================================================== quick check after a load

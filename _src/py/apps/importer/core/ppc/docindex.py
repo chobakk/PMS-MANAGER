@@ -669,6 +669,8 @@ def _content(L, row, path, sha_owner):
         if ext in EXCEL:
             rows, note = excel_rows(local, fid)
             L.buf['doc.Sheet'].extend(rows)
+            from . import cells      # the library keeps the first rows / columns only: every cell also goes to imp.Cell, as for loaded files
+            cells.safe_store(local, row.get('Name') or os.path.basename(path), path, sha1=sha)
         else:
             if ext == '.doc':
                 from . import docs

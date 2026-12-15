@@ -95,7 +95,7 @@ FA = {
     'What is in the database': 'محتوای پایگاه داده', 'File': 'فایل', 'Tools': 'ابزارها', 'View': 'نما', 'Help': 'راهنما',
     "Add this week's new files": 'افزودن فایل‌های جدید این هفته', 'Add files ...': 'افزودن فایل ...', 'Add folder ...': 'افزودن پوشه ...',
     'Open load log': 'گزارش بارگذاری', 'Open the PPC-SQL folder': 'باز کردن پوشه برنامه', 'Exit': 'خروج',
-    'What is missing ...': 'چه فایل‌هایی جا مانده ...', 'Undo a load ...': 'برگرداندن یک بارگذاری ...', 'Quick check': 'بررسی سریع',
+    'What is missing ...': 'چه فایل‌هایی جا مانده ...', 'Undo a load ...': 'برگرداندن یک بارگذاری ...', 'Delete data ...': 'حذف داده‌ها ...', 'Quick check': 'بررسی سریع',
     'Export a table to Excel ...': 'خروجی جدول به اکسل ...', 'Refresh Power BI': 'به‌روزرسانی Power BI',
     "Copy today's summary ...": 'کپی خلاصه امروز ...', "Copy today's summary": 'کپی خلاصه امروز',
     'Back up the database ...': 'پشتیبان‌گیری از پایگاه داده ...', 'Light': 'روشن', 'Dark': 'تیره',
@@ -814,11 +814,13 @@ class App(EmbedRoot):
         t.add_command(label='Export by date (your formats, from the database) ...', command=self.show_export)
         t.add_command(label='Import signatures (one or many) ...', command=lambda: __import__('sig_import').open_window(self))
         t.add_separator()
+        t.add_command(label='Undo a load ...', command=lambda: UndoDialog(self))
+        t.add_command(label='Delete data ...', command=lambda: DeleteDataDialog(self))
         t.add_command(label='Back up the database ...', command=lambda: BackupDialog(self))
         m.add_cascade(label='Tools', menu=t)
         try:      # 2026-11-18: MOM & letters, invoices, contractors' daily files, the document library
             import docs_ui
-            pass      # PMS MANAGER: no Documents menu
+            docs_ui.add_menu(self, m)
         except Exception as e:
             print('Documents menu not available:', e)
         try:      # 2026-11-25: Navisworks models (.nwd) uploaded to the database
@@ -3282,6 +3284,112 @@ class UndoDialog(tk.Toplevel):
                 self.app.q.put(('logtag', 'UNDO: ' + res, 'ok'))
             except Exception as e:
                 self.app.q.put(('logtag', f'UNDO FAILED: {str(e)[:300]}', 'err'))
+            finally:
+                T.db_lock_release()
+                try:
+                    os.remove(LOCK)
+                except OSError:
+                    pass
+            self.app.q.put(('call', self._done, ()))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _done(self):
+        try:
+            self.btn.configure(state='normal')
+            self.load()
+        except tk.TclError:
+            pass
+        self.app.refresh_db()
+
+
+class DeleteDataDialog(tk.Toplevel):
+    """remove whole datasets (every load of one kind) at once: the Undo of every load in it, one by one, under the shared lock"""
+    def __init__(self, app):
+        super().__init__(app)
+        self.app = app
+        self.title('Delete data')
+        self.geometry('900x480')
+        ttk.Label(self, text='Select one or more datasets (Ctrl / Shift + click) and press "Delete". Every load of them leaves the database.',
+                  font=('Segoe UI', 10, 'bold')).pack(anchor='w', padx=8, pady=6)
+        ttk.Label(self, text='Your files are not touched: load them again to bring the data back. P6 imports are not listed.',
+                  foreground='#a05a00').pack(anchor='w', padx=8)
+        fr = ttk.Frame(self)
+        fr.pack(fill='both', expand=True, padx=6, pady=4)
+        self.t = ttk.Treeview(fr, columns=('what', 'extra'), show='headings', selectmode='extended')
+        for c, w, h in (('what', 360, 'Dataset'), ('extra', 480, 'In the database')):
+            self.t.heading(c, text=h)
+            self.t.column(c, width=w, anchor='w')
+        ys = ttk.Scrollbar(fr, orient='vertical', command=self.t.yview)
+        self.t.configure(yscrollcommand=ys.set)
+        self.t.pack(side='left', fill='both', expand=True)
+        ys.pack(side='right', fill='y')
+        b = ttk.Frame(self)
+        b.pack(fill='x', pady=6)
+        self.btn = ttk.Button(b, text='Delete the selected data ...', command=self.delete)
+        self.btn.pack(side='left', padx=6)
+        self.v = tk.StringVar(value='Reading ...')
+        ttk.Label(b, textvariable=self.v).pack(side='left', padx=8)
+        ttk.Button(b, text='Close', command=self.destroy).pack(side='right', padx=6)
+        self.items = {}
+        self.load()
+
+    def load(self):
+        self.t.delete(*self.t.get_children())
+        self.items = {}
+        q = queue.Queue()
+
+        def read():
+            try:
+                q.put(T.datasets())
+            except Exception as e:
+                q.put(str(e))
+        threading.Thread(target=read, daemon=True).start()
+
+        def poll():
+            try:
+                rows = q.get_nowait()
+            except queue.Empty:
+                self.after(200, poll)
+                return
+            except tk.TclError:
+                return
+            if isinstance(rows, str):
+                self.v.set(f'Could not read the database: {rows[:200]}')
+                return
+            for r in rows:
+                self.items[self.t.insert('', 'end', values=(r['title'], r['extra']))] = r
+            self.v.set(f'{len(rows)} dataset(s)' if rows else 'The database holds no loads.')
+        poll()
+
+    def delete(self):
+        sets = [self.items[i] for i in self.t.selection() if i in self.items]
+        if not sets:
+            return
+        from tkinter import simpledialog
+        txt = '\n'.join(f"{r['title']}: {r['extra']}" for r in sets)[:800]
+        if (simpledialog.askstring('Delete data', f'This removes from the database:\n\n{txt}\n\nIt cannot be undone. Type DELETE to confirm.',
+                                   parent=self) or '').strip() != 'DELETE':
+            return
+        if not self.app.lock_ok('delete data'):
+            return
+        with open(LOCK, 'w') as fh:
+            fh.write(f'PMS MANAGER Importer {os.getpid()}')
+        self.btn.configure(state='disabled')
+
+        def work():
+            try:
+                for r in sets:
+                    if r['kind'] == 'import':
+                        res = T.undo_import(r['ids'])
+                    else:
+                        for n, sid in enumerate(r['ids'], 1):
+                            T.undo_snapshot(sid)
+                            T.db_lock_heartbeat()
+                            self.app.q.put(('call', self.v.set, (f"{r['title']}: {n}/{len(r['ids'])} removed",)))
+                        res = f"{len(r['ids'])} load(s) removed"
+                    self.app.q.put(('logtag', f"DELETE DATA {r['title']}: {res}", 'ok'))
+            except Exception as e:
+                self.app.q.put(('logtag', f'DELETE DATA FAILED: {str(e)[:300]}', 'err'))
             finally:
                 T.db_lock_release()
                 try:
