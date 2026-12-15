@@ -1893,7 +1893,7 @@ def contractor_tab(parent):
     return fr
 
 
-TABS = []      # PMS MANAGER: no Documents page      # MOM & Letters, Invoices, Contractors, Weekly & plans removed 2026-11-25
+TABS = [('lib', '  🔍 Documents  ', lambda p: LibraryWindow(p))]     # MOM & Letters, Invoices, Contractors, Weekly & plans removed 2026-11-25
 
 
 def add_tabs(app, nb, index):
