@@ -405,12 +405,12 @@ def missing_report(progress=lambda s: None):
 
 # ================================================================== undo
 def recent_loads(n=40):
-    """newest loads first: dicts kind ('snapshot' | 'import'), ids, what, file, date, at, rows"""
+    """newest loads first: dicts kind ('snapshot' | 'import'), ids, what, file, path, date, at, rows"""
     out = []
     for r in db.query(f"SELECT TOP {int(n)} SnapshotID, SourceType, CONVERT(varchar(10), DataDate, 23), FileName, "
-                      "CONVERT(varchar(19), LoadedAt, 120) FROM dim.Snapshot ORDER BY SnapshotID DESC"):
-        if len(r) == 5:
-            out.append({'kind': 'snapshot', 'ids': [int(r[0])], 'what': r[1], 'date': r[2], 'file': r[3], 'at': r[4], 'rows': ''})
+                      "CONVERT(varchar(19), LoadedAt, 120), ISNULL(FilePath, '') FROM dim.Snapshot ORDER BY SnapshotID DESC"):
+        if len(r) == 6:
+            out.append({'kind': 'snapshot', 'ids': [int(r[0])], 'what': r[1], 'date': r[2], 'file': r[3], 'at': r[4], 'rows': '', 'path': r[5]})
     try:
         rows = db.query("IF OBJECT_ID('imp.ImportLog') IS NOT NULL SELECT TOP 400 ImportID, TableName, SourceFile, "
                         "ISNULL(SourcePath, SourceFile), RowsLoaded, CONVERT(varchar(19), ImportedAt, 120) FROM imp.ImportLog ORDER BY ImportID DESC")

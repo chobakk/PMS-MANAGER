@@ -2094,16 +2094,21 @@ class App(EmbedRoot):
             return
         if iid not in self.tree.selection():
             self.tree.selection_set(iid)
-        j = self.job_of(iid)
+        paths = [j.path for j in map(self.job_of, self.tree.selection()) if j]
+        n = f' ({len(paths)})' if len(paths) > 1 else ''
         m = tk.Menu(self, tearoff=0)
         m.add_command(label='Preview ...', command=self.preview_sel)
         m.add_command(label='Settings ...', command=self.edit_sel)
         m.add_separator()
-        m.add_command(label='Open the file', command=lambda: os.startfile(j.path))
-        m.add_command(label='Open its folder', command=lambda: subprocess.Popen(['explorer', '/select,', j.path]))
-        m.add_command(label='Copy the path', command=lambda: (self.clipboard_clear(), self.clipboard_append(j.path)))
+        m.add_command(label='Open the file' + ('s' + n if n else ''), command=lambda: [os.startfile(p) for p in paths])
+        # one Explorer window per folder
+        m.add_command(label='Open the folder' + ('s' if n else ''), command=lambda: [subprocess.Popen(['explorer', '/select,', p])
+                                                                                   for p in {os.path.dirname(p): p for p in paths}.values()])
+        m.add_command(label='Copy the path' + ('s' + n if n else ''), command=lambda: (self.clipboard_clear(), self.clipboard_append('\r\n'.join(paths))))
         m.add_separator()
-        m.add_command(label='Remove from the list', command=self.remove_sel)
+        m.add_command(label='Remove from the list' + n, command=self.remove_sel)
+        m.add_command(label='Select all', command=lambda: self.tree.selection_set(self.tree.get_children()))
+        m.add_command(label='Clear the list', command=self.clear)
         m.tk_popup(e.x_root, e.y_root)
 
     def update_summary(self):
@@ -3225,8 +3230,9 @@ class UndoDialog(tk.Toplevel):
                   'load it again afterwards. P6 imports cannot be undone here.', foreground='#a05a00').pack(anchor='w', padx=8)
         fr = ttk.Frame(self)
         fr.pack(fill='both', expand=True, padx=6, pady=4)
-        self.t = ttk.Treeview(fr, columns=('at', 'what', 'date', 'file', 'rows'), show='headings', selectmode='browse')
-        for c, w, h in (('at', 130, 'Loaded at'), ('what', 130, 'Type'), ('date', 170, 'Date (Persian)'), ('file', 470, 'File'), ('rows', 150, 'Rows / tables')):
+        self.t = ttk.Treeview(fr, columns=('at', 'what', 'date', 'file', 'folder', 'rows'), show='headings', selectmode='browse')
+        for c, w, h in (('at', 130, 'Loaded at'), ('what', 120, 'Type'), ('date', 160, 'Date (Persian)'), ('file', 300, 'File'),
+                        ('folder', 260, 'Source folder'), ('rows', 130, 'Rows / tables')):
             self.t.heading(c, text=h)
             self.t.column(c, width=w, anchor='w')
         ys = ttk.Scrollbar(fr, orient='vertical', command=self.t.yview)
@@ -3256,7 +3262,8 @@ class UndoDialog(tk.Toplevel):
                 return
             for r in rows:
                 extra = f"{r['rows']} rows, {len(r.get('tables', []))} table(s)" if r['kind'] == 'import' else f"snapshot {r['ids'][0]}"
-                iid = self.t.insert('', 'end', values=(r['at'][:16], r['what'], T.both(r['date']) if r['date'] else '', r['file'], extra))
+                iid = self.t.insert('', 'end', values=(r['at'][:16], r['what'], T.both(r['date']) if r['date'] else '', r['file'],
+                                                       os.path.dirname(r.get('path') or ''), extra))
                 self.items[iid] = r
         poll()
 
