@@ -326,13 +326,36 @@ function m3dSelectTag(t, fly) {
     <div class="mi-a" id="miDet"><div class="mut small">${t.acts.length ? 'loading progress …' : 'No activities in the database for this tag.'}</div></div>`;
   $('#m3Go').onclick = () => bx && m3dFly(bx, M3.cam.ortho); $('#m3Plan').onclick = () => { location.hash = M3.mode === '2d' ? '#map' : '#p2d'; };
   if (t.acts.length) mapDetail(t);
+  m3dPics(t.k, t.tag);
   m3dList();
 }
 function m3dSelectModelTag(t, kind, fly) {   // a tag that exists only in the 3D model (no database activities)
   M3.sel = t; const tg = M3.data.meta.tags[t], bb = M3.data.tb[t]; MAPS.sel = null;
   if (fly && bb && bb[0] < 1e8) m3dFly(bb, M3.cam.ortho); else m3dDraw(false);
   $('#m3Info').innerHTML = `<div class="mi-h"><b>${esc(tg.t)}</b>${tg.u ? `<span class="pill b">Unit ${esc(tg.u)}</span>` : ''}<span class="pill">${['Equipment', 'Foundation', 'Structure', 'Pipe'][kind] || ''}</span></div>${bb && bb[0] < 1e8 ? `<div class="mi-s mut">3D model: E ${((bb[0] + bb[3]) / 2 + M3.org[0]).toFixed(1)} · N ${((bb[1] + bb[4]) / 2 + M3.org[1]).toFixed(1)} · ${(bb[3] - bb[0]).toFixed(1)} × ${(bb[4] - bb[1]).toFixed(1)} × ${(bb[5] - bb[2]).toFixed(1)} m</div>` : ''}<div class="mi-s mut">This object is in the 3D model but has no activities under this tag in the database.</div>`;
+  m3dPics(tg.k, tg.t);
   m3dList();
+}
+/* site pictures of the tag (Importer > Tools > Tag pictures): a strip, newest first; a picture opens a viewer that steps through them by date (time machine) */
+async function m3dPics(k, name) {
+  let l; try { l = rows(await api('tagpics', { k })); } catch (e) { return; }
+  const el = $('#m3Info'); if (!el || !l.length || (M3.sel >= 0 ? M3.data.meta.tags[M3.sel].k : MAPS.sel && MAPS.sel.k) !== k) return;
+  el.querySelector('.mi-pics')?.remove();
+  el.insertAdjacentHTML('beforeend', `<div class="mi-s mi-pics"><b>Site pictures</b> <span class="mut">(${l.length}, newest ${esc(l[0].d)})</span><div style="display:flex;gap:6px;overflow-x:auto;padding:6px 0">${l.map((p, i) =>
+    `<figure data-i="${i}" style="margin:0;flex:none;cursor:pointer;text-align:center" title="${esc(p.n || '')}"><img src="data:image/jpeg;base64,${p.th}" style="height:72px;border-radius:6px;display:block" alt=""><figcaption class="mut small">${esc(p.d)}</figcaption></figure>`).join('')}</div></div>`);
+  const asc = [...l].reverse();                        // oldest -> newest: ‹ goes back in time, › forward
+  const show = async i => {
+    const p = asc[i], d = (await api('tagpic', { id: p.id })).rows[0][0];
+    modal(`<div class="dlg" style="max-width:96vw;text-align:center"><h2>${esc(name)} · ${esc(p.d)}</h2>
+      <img src="data:image/jpeg;base64,${d}" style="max-width:min(90vw,1400px);max-height:72vh" alt="">
+      <div class="mut">${esc(p.n || '')} · added by ${esc(p.who)} · ${i + 1} of ${asc.length}</div>
+      <div style="margin-top:8px"><button class="btn" data-go="${i - 1}" ${i ? '' : 'disabled'}>‹ Earlier</button>
+      <input type="range" min="0" max="${asc.length - 1}" value="${i}" style="width:40%;vertical-align:middle" id="m3pR">
+      <button class="btn" data-go="${i + 1}" ${i < asc.length - 1 ? '' : 'disabled'}>Later ›</button> <button class="btn" data-go="x">Close</button></div></div>`,
+      e => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'x') closeModal(); else show(+g.dataset.go); });
+    $('#m3pR').onchange = e => show(+e.target.value);
+  };
+  el.querySelectorAll('.mi-pics figure').forEach(im => im.onclick = () => show(asc.length - 1 - im.dataset.i));
 }
 function m3dItems() {        // the list rows, sorted once: database tags first, then model-only tags (only tags with a shape)
   const d = M3.data, items = [], seen = new Set(), has3d = i => d.tb[i][0] < 1e8, C = new Intl.Collator('en', { numeric: true }).compare;
