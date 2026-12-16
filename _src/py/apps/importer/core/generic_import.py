@@ -402,7 +402,7 @@ def import_file(path, dataset=None, sheets=None, header_row=None, dry=False, fil
         return False
     if is_protected(path):
         log(f'   SKIPPED {name}: password-protected file, not loaded')
-        return False
+        return True     # passed over, not a failure (ARUP 2.4.23)
     rule = rule_for(name)
     dataset = table_name(dataset or rule.get('dataset') or default_dataset(name))
     header_row = header_row if header_row not in (None, '') else rule.get('header')

@@ -29,7 +29,6 @@ from ppc import db, parsers, phase
 from ppc import parsers_p1
 from ppc.dates import date_rows
 from ppc import xer
-from ppc import cost
 
 STG_TABLES = ['Activity', 'CAct', 'Manpower', 'Machinery', 'SiteDaily', 'ErrorCell', 'CheckResult',
               'WeeklyKPI', 'ChangeLog', 'Mob', 'TagQuantity', 'Curve', 'ActualCurve', 'Narrative', 'CntDaily', 'CurveAct']
@@ -99,6 +98,14 @@ def load_file(path, dry=False, as_date=None):
     if not kind:
         log(f'SKIP (unknown file type): {path}')
         return False
+    # ARUP 2.4.23 (user 2026-12-15): cost and password-protected files are passed over (counted as done), so a folder run never stops on them
+    if kind == 'Cost':
+        log(f'SKIP (cost file, not loaded): {path}')
+        return True
+    from generic_import import is_protected
+    if is_protected(path):
+        log(f'SKIP (password-protected file, not loaded): {path}')
+        return True
     t0 = time.time()
     # temp copies go to D: (C: is nearly full); removed in finally once the workbook is closed
     tmp = tempfile.mkdtemp(prefix='ppc_', dir=TMP_ROOT)
@@ -109,8 +116,6 @@ def load_file(path, dry=False, as_date=None):
         if not dry and local.lower().endswith(('.xlsx', '.xlsm', '.xlsb')):      # every cell kept, whatever the loader below reads
             from ppc import cells
             cells.safe_store(local, name, path, log=log)
-        if kind == 'Cost':
-            return cost.load_cost(local, name, log, dry=dry, file_path=path, sha1=parsers.sha1_file(local))
         if kind == 'P6':
             if dry:
                 log(f'DRY P6 {name}')
