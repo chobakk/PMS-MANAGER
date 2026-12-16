@@ -86,7 +86,9 @@ public static class SigClean
             }
         }
 
-        // specks: connected groups of fewer than 8 pixels
+        // specks: connected groups of fewer than 8 pixels; and scan dirt: small groups on the edge of the page
+        List<int[]> groups = new List<int[]>();
+        int biggest = 0, edge = Math.Max(3, Math.Min(w, h) / 50);
         bool[] done = new bool[w * h];
         List<int> group = new List<int>();
         int ink = 0, left = w, top = h, right = -1, bottom = -1;
@@ -102,8 +104,14 @@ public static class SigClean
                     { int t = yy * w + xx; if (!done[t] && a[t] >= 60) { done[t] = true; group.Add(t); } }
             }
             if (group.Count < 8) { foreach (int t in group) a[t] = 0; continue; }
-            ink += group.Count;
-            foreach (int t in group) { left = Math.Min(left, t % w); right = Math.Max(right, t % w); top = Math.Min(top, t / w); bottom = Math.Max(bottom, t / w); }
+            groups.Add(group.ToArray()); biggest = Math.Max(biggest, group.Count);
+        }
+        foreach (int[] g in groups)
+        {
+            if (g.Length < biggest / 10 && Array.Exists(g, t => t % w < edge || t % w >= w - edge || t / w < edge || t / w >= h - edge))
+            { foreach (int t in g) a[t] = 0; continue; }
+            ink += g.Length;
+            foreach (int t in g) { left = Math.Min(left, t % w); right = Math.Max(right, t % w); top = Math.Min(top, t / w); bottom = Math.Max(bottom, t / w); }
         }
         if (ink < 40) throw new Exception("No signature was found in the picture (too faint, or empty).");
         if (ink > w * h * 0.45) throw new Exception("Most of the picture is dark: use a picture of the signature on white paper.");
