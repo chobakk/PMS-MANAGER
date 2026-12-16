@@ -31,6 +31,7 @@ jobs:
         if: always()
         with:
           name: test-build
+          retention-days: 1
           path: |
             dist/*.exe
             ${{ runner.temp }}\pms\*.log

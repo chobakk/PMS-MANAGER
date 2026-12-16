@@ -37,6 +37,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: logs
+          retention-days: 1
           path: ${{ runner.temp }}\pms\*.log
       - name: Release notes
         shell: powershell
