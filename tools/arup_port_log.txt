@@ -1,2 +1,3 @@
 v2.4.21: nothing to port (same release as v2.4.20, no importer changes)
 v2.4.34: nothing to port (v2.4.30 Weekly Report Database is an ODCC-only form, its cells already reach imp.Cell, and the undo-list fix is already in PMS MANAGER; v2.4.31-v2.4.34 are Weekly Neo, Access Manager and Daily Report only)
+v2.4.48: nothing to port (Site Monitor 3D walk-mode character only, no importer change)
