@@ -813,6 +813,7 @@ class App(EmbedRoot):
         t = tk.Menu(m, tearoff=0)
         t.add_command(label='Export by date (your formats, from the database) ...', command=self.show_export)
         t.add_command(label='Import signatures (one or many) ...', command=lambda: __import__('sig_import').open_window(self))
+        t.add_command(label='Tag pictures (site photos of a tag) ...', command=lambda: __import__('tag_pics').open_window(self))
         t.add_separator()
         t.add_command(label='Undo a load ...', command=lambda: UndoDialog(self))
         t.add_command(label='Delete data ...', command=lambda: DeleteDataDialog(self))

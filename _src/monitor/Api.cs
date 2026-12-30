@@ -53,6 +53,11 @@ static class Api
             "FROM fact.TagQuantity WHERE SourceSheet = @sheet AND SnapshotID IN (@sid, @psid, @bsid)", "sid,psid,bsid", "", "sheet");
         Add("taglog", 600, "SELECT CONVERT(varchar(10), s.DataDate, 23) d, t.SnapshotID sid, t.UnitCode u, t.Category cat, t.Tag tg, t.Item it, t.Side sd, t.SubContractor sc, t.Value v " +
             "FROM fact.TagQuantity t JOIN " + SNAPS.Replace("@a", "DATEADD(day, -15, @a)") + " s ON s.sid = t.SnapshotID WHERE t.SourceSheet = @sheet AND t.Measure = 'Done'", "", "a,b", "sheet");
+        // Tag pictures (Importer > Tools > Tag pictures, db/40_tag_photos.sql): k = the tag's mkey; thumbnails newest first, the full picture by id
+        Add("tagpics", 60, "IF OBJECT_ID('sitemon.TagPhoto') IS NOT NULL SELECT PhotoID id, CONVERT(varchar(10), TakenOn, 23) d, Note n, AddedBy who, " +
+            "CAST('' AS xml).value('xs:base64Binary(sql:column(\"Thumb\"))', 'varchar(max)') th FROM sitemon.TagPhoto WHERE TagKey = @k ORDER BY TakenOn DESC, PhotoID DESC " +
+            "ELSE SELECT 0 id WHERE 1 = 0", "", "", "k");
+        Add("tagpic", 600, "SELECT CAST('' AS xml).value('xs:base64Binary(sql:column(\"Photo\"))', 'varchar(max)') img FROM sitemon.TagPhoto WHERE PhotoID = @id", "id", "", "");
         Add("trades", 900, "SELECT TradeCode tc, GroupCode gc, GroupName gn, TradeName tn, DirectIndirect di, SortOrder so FROM dim.Trade", "", "", "");
         Add("machines", 900, "SELECT MachineCode mc, Class cl, Discipline di, MachineName mn, SortOrder so FROM dim.Machine", "", "", "");
         Add("mp", 600, "SELECT CONVERT(varchar(10), s.DataDate, 23) d, m.ContractorID c, m.TradeCode tc, CAST(m.IsLocal AS int) loc, m.Shift sh, SUM(m.Headcount) n " +

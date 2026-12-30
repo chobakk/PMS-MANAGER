@@ -78,15 +78,19 @@ def load_people():
 
 
 def save(person_id, png):
-    sql = (f"EXEC sitemon.usp_AdminSetPmsSecure {SA.lit(SA.USER['name'])}, {SA.hx(SA.USER['hash'])}, {int(person_id)}, '*', 0x{png.hex()}")
+    run_big(f"EXEC sitemon.usp_AdminSetPmsSecure {SA.lit(SA.USER['name'])}, {SA.hx(SA.USER['hash'])}, {int(person_id)}, '*', 0x{png.hex()}")
+
+
+def run_big(sql, database=SA.DB):
+    """SQL with a picture in it (also used by tag_pics.py)"""
     if db.USE_HELPER:          # the helper reads the SQL from its input: nothing on a command line or on disk
-        SA.q(sql)
+        db.query(sql, database=database)
         return
     fd, path = tempfile.mkstemp(suffix='.sql', dir=TMP)      # too long for the sqlcmd command line
     try:
         with os.fdopen(fd, 'w', encoding='utf-8-sig') as fh:
             fh.write(sql)
-        db.run_file(path, database=SA.DB)
+        db.run_file(path, database=database)
     finally:
         os.remove(path)
 
