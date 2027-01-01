@@ -111,7 +111,7 @@ class MainForm : Form
     static readonly Color Navy = Color.FromArgb(10, 20, 36), Navy2 = Color.FromArgb(22, 40, 74), Blue = Color.FromArgb(31, 111, 235);
     Panel bar, stage, imp;
     Label lblUser, lblTitle;
-    Button btnApps, btnOut, btnAbout, btnMove;
+    Button btnApps, btnOut, btnAbout, btnMove, btnUpd;
     Microsoft.Web.WebView2.WinForms.WebView2 wv;
     string current = "";
     Child mon;
@@ -153,11 +153,12 @@ class MainForm : Form
         btnApps.Click += delegate { ShowShell(); };
         btnOut.Click += delegate { SignOut(); };
         btnAbout.Click += delegate { About(); };
+        btnUpd = Btn("Update ready", Blue, 110); btnUpd.Visible = false; btnUpd.Click += delegate { RestartToUpdate(); };
         ContextMenuStrip mm = new ContextMenuStrip(); mm.Font = new Font("Segoe UI", 9.5f);
         mm.Items.Add("Hand over to another PC ...", null, delegate { MoveDb(); });
         mm.Items.Add("Move the database files to another drive on this PC ...", null, delegate { MoveFiles(); });
         btnMove.Click += delegate { mm.Show(btnMove, new Point(0, btnMove.Height)); };
-        bar.Controls.AddRange(new Control[] { lblTitle, lblUser, btnMove, btnApps, btnOut, btnAbout });
+        bar.Controls.AddRange(new Control[] { lblTitle, lblUser, btnUpd, btnMove, btnApps, btnOut, btnAbout });
         bar.Resize += delegate { LayoutBar(); };
         Controls.Add(stage); Controls.Add(bar);
         SetChrome();
@@ -174,7 +175,7 @@ class MainForm : Form
             if (current == "importer") { if (again) Open("importer"); else ShowShell(); }
         };
         watch.Start();
-        Shown += delegate { InitWeb(); };
+        Shown += delegate { InitWeb(); Notices(); Report.Start(r => Ui(delegate { rep = r; Notices(); })); Updater.Background(() => Ui(UpdateReady)); };
         FormClosing += delegate { KillAll(); };
     }
 
@@ -189,7 +190,7 @@ class MainForm : Form
     void LayoutBar()
     {
         int x = bar.ClientSize.Width - 12;
-        foreach (Button b in new Button[] { btnAbout, btnOut, btnMove, btnApps }) { if (!b.Visible) continue; x -= b.Width; b.Location = new Point(x, 8); x -= 8; }
+        foreach (Button b in new Button[] { btnAbout, btnOut, btnMove, btnApps, btnUpd }) { if (!b.Visible) continue; x -= b.Width; b.Location = new Point(x, 8); x -= 8; }
         lblUser.Location = new Point(Math.Max(220, x - lblUser.Width - 8), 14);
     }
 
@@ -238,7 +239,99 @@ class MainForm : Form
 
     void Bg(Action a, string failType)
     {
-        ThreadPool.QueueUserWorkItem(delegate { try { a(); } catch (Exception e) { Js(failType, "\"msg\":" + Json.Str(e.Message)); } });
+        working++;
+        ThreadPool.QueueUserWorkItem(delegate { try { a(); } catch (Exception e) { Js(failType, "\"msg\":" + Json.Str(e.Message)); } Ui(delegate { working--; Notices(); }); });
+    }
+
+    void Ui(Action a) { try { BeginInvoke(a); } catch { } }      // the window may have closed meanwhile
+
+    /* ---------------- the developer's notices (Report.cs) and the update that waits ---------------- */
+    Reply rep; int working; bool later; string cover = ""; Panel cov; Button covUpd, covGo; Label covText;
+
+    /* looked at after every reply and every step of the home page. Nothing covers the Importer (a load may be running), the Site Monitor (text may be half typed) or a database that is being moved or restored */
+    void Notices()
+    {
+        if (IsDisposed) return;
+        bool home = current.Length == 0 && working == 0 && btnMove.Enabled && CanFocus;      // CanFocus is false while a dialog is open
+        if (Report.Blocked) { if (cover.Length > 0 || home) Cover("block", "This device has been blocked by the developer.\n\nDevice " + Report.Device.Substring(0, 8)); return; }
+        if (rep != null && rep.Required && !later && (cover == "update" || home && impProc == null)) { if (cover != "update") Cover("update", ("PMS MANAGER must be updated.\n\n" + rep.Message).Trim()); return; }
+        if (cover.Length > 0) Cover("", "");
+        if (rep == null || !home || !Acct.In) return;
+        foreach (Note n in rep.Notes) if (Report.FirstTime(n)) MessageBox.Show(this, n.Body, n.Title.Length > 0 ? n.Title : U.Name);
+    }
+
+    /* a full screen over the window; kind "" takes it away */
+    void Cover(string kind, string text)
+    {
+        if (cov == null)
+        {
+            cov = new Panel(); cov.Dock = DockStyle.Fill; cov.BackColor = Navy; cov.Padding = new Padding(40);
+            covText = new Label(); covText.UseMnemonic = false; covText.Dock = DockStyle.Fill; covText.TextAlign = ContentAlignment.MiddleCenter; covText.ForeColor = Color.White; covText.Font = new Font("Segoe UI", 14f);
+            covUpd = Btn("Update now", Blue, 180); covUpd.Dock = DockStyle.Bottom; covUpd.TabStop = true; covUpd.Click += delegate { ForcedUpdate(); };
+            covGo = Btn("Continue for now", Navy2, 180); covGo.Dock = DockStyle.Bottom; covGo.TabStop = true; covGo.Click += delegate { later = true; Notices(); };
+            cov.Controls.Add(covText); cov.Controls.Add(covUpd); cov.Controls.Add(covGo); Controls.Add(cov);
+        }
+        cover = kind; covText.Text = text; covUpd.Visible = kind == "update"; covUpd.Enabled = true; covGo.Visible = false;
+        cov.Visible = kind.Length > 0; bar.Visible = stage.Visible = kind.Length == 0;
+        LayoutBar();      // buttons that changed while the bar was hidden
+    }
+
+    void ForcedUpdate()
+    {
+        covUpd.Enabled = false; covGo.Visible = true; covText.Text = "Downloading the update ...";      // nobody is locked out because GitHub is slow or cannot be reached
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string err = null;
+            try { if (!Updater.Download(true)) err = "No newer version was found on GitHub."; } catch (Exception e) { err = e.Message; }
+            Ui(delegate
+            {
+                if (cover != "update") { if (err == null) UpdateReady(); return; }      // the person went on working
+                if (err == null) try { Updater.Install(); Close(); return; } catch (Exception e) { err = e.Message; }
+                covText.Text = "The update did not work: " + err; covUpd.Enabled = true;
+            });
+        });
+    }
+
+    void UpdateReady() { btnUpd.Visible = true; LayoutBar(); }
+
+    /* closing now would stop a database move half way */
+    bool DbBusy()
+    {
+        if (working == 0 && btnMove.Enabled) return false;
+        MessageBox.Show(this, "The database is being moved, exported or restored. Update when that is done.", U.Name); return true;
+    }
+
+    void RestartToUpdate()
+    {
+        if (DbBusy()) return;
+        string msg = rep != null && rep.Message.Length > 0 ? rep.Message + "\n\n" : "";
+        if (MessageBox.Show(this, msg + "PMS MANAGER " + Updater.Staged + " is downloaded. It goes in the next time the app starts.\n\nRestart now? A load that is running in the Importer would be stopped.",
+                            U.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        try { Updater.Install(); Close(); }
+        catch (Exception e) { btnUpd.Visible = false; LayoutBar(); MessageBox.Show(this, "The update did not work: " + e.Message + "\n\nYou can go on with this version.", U.Name); }
+    }
+
+    void Feedback(Form owner)
+    {
+        using (Form f = new Form())
+        {
+            f.Text = "Send feedback"; f.StartPosition = FormStartPosition.CenterParent; f.ClientSize = new Size(460, 300); f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = f.MinimizeBox = false; f.Font = new Font("Segoe UI", 10f);
+            Label l1 = new Label(); l1.Text = "Your message to the developer"; l1.AutoSize = true; l1.Location = new Point(14, 12);
+            TextBox t = new TextBox(); t.Multiline = true; t.AcceptsReturn = true; t.ScrollBars = ScrollBars.Vertical; t.MaxLength = 4000; t.SetBounds(14, 36, 432, 150);
+            Label l2 = new Label(); l2.Text = "How to reach you (optional)"; l2.AutoSize = true; l2.Location = new Point(14, 196);
+            TextBox c = new TextBox(); c.MaxLength = 200; c.SetBounds(14, 220, 432, 26);
+            Button ok = new Button(); ok.Text = "Send"; ok.DialogResult = DialogResult.OK; ok.AutoSize = true; ok.Location = new Point(286, 258); ok.Enabled = false;
+            Button no = new Button(); no.Text = "Cancel"; no.DialogResult = DialogResult.Cancel; no.AutoSize = true; no.Location = new Point(371, 258);
+            t.TextChanged += delegate { ok.Enabled = t.Text.Trim().Length > 0; };
+            f.Controls.AddRange(new Control[] { l1, t, l2, c, ok, no }); f.CancelButton = no;
+            if (f.ShowDialog(owner) != DialogResult.OK) return;
+            string text = t.Text.Trim(), contact = c.Text.Trim();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string msg; try { msg = Report.Feedback(text, contact) ? "Sent. Thank you." : "Will be sent when you're online."; } catch (Exception e) { msg = "The feedback could not be sent: " + e.Message; }
+                Ui(delegate { MessageBox.Show(this, msg, U.Name); });
+            });
+        }
     }
 
     /* what the person sees first: no server / no database / no account yet / sign-in */
@@ -378,21 +471,22 @@ class MainForm : Form
 
     void About()
     {
-        Form f = new Form(); f.Text = "About"; f.StartPosition = FormStartPosition.CenterParent; f.Size = new Size(620, 520); f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+        Form f = new Form(); f.Text = "About"; f.StartPosition = FormStartPosition.CenterParent; f.Size = new Size(620, 580); f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
         f.BackColor = Color.White; f.Font = new Font("Segoe UI", 10f);
         TabControl tc = new TabControl(); tc.Dock = DockStyle.Fill;
         TabPage t1 = new TabPage("About"), t2 = new TabPage("Last 10 changes");
         t1.BackColor = Color.White; t2.BackColor = Color.White;
         byte[] lg = U.Raw("soleh_logo.png");
         if (lg != null) { PictureBox pb = new PictureBox(); pb.Image = Image.FromStream(new MemoryStream(lg)); pb.SizeMode = PictureBoxSizeMode.Zoom; pb.Size = new Size(204, 82); pb.Location = new Point(18, 12); t1.Controls.Add(pb); }
-        Label l = new Label(); l.UseMnemonic = false; l.AutoSize = false;      // UseMnemonic: show the "&" of the ODCC line l.Location = new Point(18, 120); l.Size = new Size(560, 320);
+        Label l = new Label(); l.UseMnemonic = false; l.AutoSize = false; l.Location = new Point(18, 120); l.Size = new Size(560, 330);      // UseMnemonic: show the "&" of the ODCC line
         l.Text = U.Name + "  -  " + U.Company + "\n\nDeveloper: " + U.Developer + "\n" + U.Odcc + "\n" + U.DevEmail + "     " + U.DevPhone +
-                 "\n\nApp version " + U.VerText + "      Update checker version " + Updater.CheckerVersion + " (GitHub releases, at every start)\n\nThe Importer loads the daily and weekly files into this company's own database; Site Monitor shows them: progress, plot map, charts, documents and daily reports.";
+                 "\n\nApp version " + U.VerText + "      Update checker version " + Updater.CheckerVersion + " (GitHub releases, downloaded in the background)\n\nThe Importer loads the daily and weekly files into this company's own database; Site Monitor shows them: progress, plot map, charts, documents and daily reports." + (Report.On ? "\n\n" + Report.Privacy : "");
         t1.Controls.Add(l);
-        Button up = new Button(); up.Text = "Check for updates"; up.AutoSize = true; up.Location = new Point(18, 400);
-        up.Click += delegate { f.Cursor = Cursors.WaitCursor; bool restart = Updater.Check(true); f.Cursor = Cursors.Default; if (restart) { f.Close(); Close(); } };
+        Button up = new Button(); up.Text = "Check for updates"; up.AutoSize = true; up.Location = new Point(18, 460);
+        up.Click += delegate { if (DbBusy()) return; f.Cursor = Cursors.WaitCursor; bool restart = Updater.Check(); f.Cursor = Cursors.Default; if (restart) { f.Close(); Close(); } };
         t1.Controls.Add(up);
-        Button ok = new Button(); ok.Text = "OK"; ok.AutoSize = true; ok.Location = new Point(500, 400); ok.DialogResult = DialogResult.OK;
+        if (Report.On) { Button fb = new Button(); fb.Text = "Send feedback"; fb.AutoSize = true; fb.Location = new Point(190, 460); fb.Click += delegate { Feedback(f); }; t1.Controls.Add(fb); }
+        Button ok = new Button(); ok.Text = "OK"; ok.AutoSize = true; ok.Location = new Point(500, 460); ok.DialogResult = DialogResult.OK;
         t1.Controls.Add(ok); f.AcceptButton = ok; f.CancelButton = ok;      // Enter and Esc close it
         TextBox tb = new TextBox(); tb.Multiline = true; tb.ReadOnly = true; tb.ScrollBars = ScrollBars.Vertical; tb.Dock = DockStyle.Fill; tb.BorderStyle = BorderStyle.None; tb.BackColor = Color.White;
         tb.Text = string.Join("\r\n\r\n", U.Changes);

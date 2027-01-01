@@ -4,7 +4,10 @@ Windows app for following the progress of a construction project. It has two par
 
 ## Install and update
 - Download `PMS.MANAGER.exe` from the [latest release](../../releases/latest) and run it. It needs a SQL Server it can sign in to with Windows login.
-- When the app starts it asks GitHub for the latest release (8 s limit; offline or blocked = it just opens). If there is a newer one it asks first, downloads it next to itself, swaps the files and restarts (`host/Update.cs`). The PC must reach github.com and objects.githubusercontent.com, and the exe's folder must be writable.
+- Every time the app opens it asks GitHub for the latest release and downloads a newer one next to itself in the background (offline or blocked = it just works on). The file is checked against the release's SHA-256 and its own version number, and goes in by itself at the next start, or at once with "Update ready" in the top bar (`host/Update.cs`). If the new version does not run on the PC, the old one is put back. The PC must reach api.github.com, github.com and *.githubusercontent.com, and the exe's folder must be writable.
+
+## What the app tells its developer
+This app tells its developer the device's name, a device code, the app version and when the app was last used. If the app crashes, it sends a technical error report (error type and stack, never the message text). Feedback goes only when a person writes it in About. Project data, user names and file names are not sent. The developer can also show a notice, ask for an update, or block a device. An empty `Report.Url` in `host/Report.cs` switches all of this off.
 
 ## Database
 - Two databases: one for progress data, one for documents.
@@ -24,7 +27,7 @@ In the app (administrator, home screen), "Move database ..." writes a folder wit
 | Path | What it is |
 |---|---|
 | `_src/` | Source of the Site Monitor and the Importer; edit it directly |
-| `host/` | Window, sign-in, database restore and export, updates, self-test |
+| `host/` | Window, sign-in, database restore and export, updates, reports to the developer, self-test |
 | `db/` | Script that creates the databases |
 | `tools/` | Helper scripts |
 | `build.ps1` | Builds the exe |

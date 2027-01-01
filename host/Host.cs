@@ -32,12 +32,12 @@ static class U
     public const string Odcc = "ODCC - Oil Design and Construction Co. | Planning & Project Control";
     /* the last 10 changes: written by build.ps1 from the git history (date + what changed, for users) */
     public static string[] Changes { get { return BuildInfo.Changes.Length > 0 ? BuildInfo.Changes : new string[] { "2026-12-02\r\nFirst version: Importer and Site Monitor in one window, own database, move the database to another PC." }; } }
-    public static string DataDir, AppDir, BinDir;
+    public static readonly string DataDir = Environment.GetEnvironmentVariable("PMS_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);      // the variable is for tests
+    public static string AppDir, BinDir;
     public static string VerText { get { Version v = Assembly.GetExecutingAssembly().GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; } }
 
     public static void Init()
     {
-        DataDir = Environment.GetEnvironmentVariable("PMS_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);      // the variable is for tests
         AppDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         BinDir = Path.Combine(Path.Combine(DataDir, "bin"), VerText + "_" + File.GetLastWriteTimeUtc(Application.ExecutablePath).Ticks);      // a new build -> a fresh folder
         Directory.CreateDirectory(Path.Combine(DataDir, "importer"));
@@ -75,6 +75,7 @@ static class U
     [STAThread]
     static int Main(string[] args)
     {
+        if (Array.IndexOf(args, "--check") >= 0) return 0;      // the version before asks "do you run on this PC?" (Updater.Try)
         /* an error that would close the app without a word: write it to crash.log next to the data, and say where */
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Crash(e.Exception, false); };
@@ -82,7 +83,7 @@ static class U
         if (Array.IndexOf(args, "--check-updates") >= 0)      // About > Check for updates in the Importer or Site Monitor
         {
             Application.EnableVisualStyles();
-            if (Updater.Check(true)) CloseOlderCopies();
+            if (Updater.Check()) CloseOlderCopies();
             return 0;
         }
         bool created;
@@ -96,7 +97,7 @@ static class U
 #endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (Updater.Check()) return 0;      // a newer version was installed and started
+            if (Updater.InstallStaged()) return 0;      // a version downloaded earlier was installed and started
             Init();      // after the check: only one copy unpacks
             Run();
         }
@@ -105,8 +106,9 @@ static class U
 
     static void Crash(Exception e, bool ending)
     {
-        string log = Path.Combine(DataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name), "crash.log");
+        string log = Path.Combine(DataDir, "crash.log");
         try { Directory.CreateDirectory(Path.GetDirectoryName(log)); File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + VerText + "\r\n" + e + "\r\n\r\n"); } catch { }
+        Report.Crash(e, "window");
         try { MessageBox.Show("PMS MANAGER hit an error" + (ending ? " and has to close" : "") + ":\r\n" + (e == null ? "unknown" : e.Message) + "\r\n\r\nDetails: " + log, Name, MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
     }
 
