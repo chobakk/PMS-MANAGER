@@ -62,13 +62,14 @@ static class Report
         catch { return "Windows"; }
     }
 
-    static string Cut(string s, int n) { s = s ?? ""; return s.Length > n ? s.Substring(0, n) : s; }
+    /* no U+0000 and no half emoji: the server refuses both */
+    public static string Cut(string s, int n) { s = (s ?? "").Replace("\0", ""); return s.Length <= n ? s : s.Substring(0, char.IsHighSurrogate(s[n - 1]) ? n - 1 : n); }
 
     /* ---- sending ---- */
     static Reply Send(Dictionary<string, object> body)
     {
         body["v"] = 1; body["app"] = App; body["key"] = AppKey; body["device"] = Device; body["name"] = Cut(Environment.MachineName, 80);
-        body["platform"] = "windows"; body["os"] = Cut(Os(), 60); body["version"] = U.VerText; body["edition"] = "github"; body["lang"] = "en";
+        body["platform"] = "windows"; body["os"] = Cut(Os(), 60); body["version"] = U.VerText; body["lang"] = "en";
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;      // TLS 1.2 on .NET 4
         HttpWebRequest q = (HttpWebRequest)WebRequest.Create(Url);
         q.Method = "POST"; q.ContentType = "application/json"; q.Headers["apikey"] = ApiKey; q.Timeout = q.ReadWriteTimeout = 10000;
@@ -124,8 +125,15 @@ static class Report
 
     static bool SendFile(string f)
     {
-        Reply r = Send(new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(f)));
-        if (r.Ok || r.Error == "bad_request") File.Delete(f);
+        Reply r;
+        try { r = Send(new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(f))); }
+        catch (WebException e)
+        {
+            HttpWebResponse w = e.Response as HttpWebResponse;
+            if (w == null || w.StatusCode != HttpStatusCode.BadRequest) throw;
+            r = new Reply { Error = "bad_request" };
+        }
+        if (r.Ok || r.Error == "bad_request") File.Delete(f);      // refused for good: sending it again would not help
         return r.Ok;
     }
 
@@ -134,11 +142,13 @@ static class Report
         foreach (string f in Directory.GetFiles(Dir, "*-*.json")) try { SendFile(f); } catch { }
     }
 
-    /* true = the server has it, false = it goes with a later start */
+    /* true = the server has it, false = it goes with a later start; throws when it is lost */
     public static bool Feedback(string text, string contact)
     {
         string f = Save("feedback", 20, new Dictionary<string, object> { { "text", Cut(text, 4000) }, { "contact", Cut(contact, 200) } });
-        try { return SendFile(f); } catch { return false; }
+        bool ok = false; try { ok = SendFile(f); } catch { }
+        if (!ok && !File.Exists(f)) throw new Exception("the server did not accept it.");
+        return ok;
     }
 
     /* an exception's message can hold project data (a cell, a name, a SQL value): only the types and the stack go out */
@@ -147,7 +157,7 @@ static class Report
         if (!On || e == null) return;
         StringBuilder s = new StringBuilder();
         for (Exception x = e; x != null; x = x.InnerException) s.Append(x.GetType().FullName).Append('\n').Append(x.StackTrace).Append('\n');
-        try { Save("crash", 5, new Dictionary<string, object> { { "error", Cut(e.GetType().FullName, 300) }, { "stack", Cut(Clean(s.ToString()), 8000) }, { "where", where } }); } catch { }
+        try { Save("crash", 5, new Dictionary<string, object> { { "error", Cut(e.GetType().FullName, 300) }, { "stack", Cut(Clean(s.ToString()), 8000) }, { "where", where }, { "version", U.VerText } }); } catch { }      // the version that crashed: an update may come before it is sent
     }
 
     public static string Clean(string s)

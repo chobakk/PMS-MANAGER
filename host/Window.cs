@@ -248,13 +248,13 @@ class MainForm : Form
     /* ---------------- the developer's notices (Report.cs) and the update that waits ---------------- */
     Reply rep; int working; bool later; string cover = ""; Panel cov; Button covUpd, covGo; Label covText;
 
-    /* looked at after every reply and every step of the home page. Nothing covers the Importer (a load may be running) or a database that is being moved or restored */
+    /* looked at after every reply and every step of the home page. Nothing covers the Importer (a load may be running), the Site Monitor (text may be half typed) or a database that is being moved or restored */
     void Notices()
     {
         if (IsDisposed) return;
-        bool home = current.Length == 0 && working == 0 && btnMove.Enabled;
-        if (Report.Blocked) { if (cover.Length > 0 || home || current == "monitor") Cover("block", "This device has been blocked by the developer.\n\nDevice " + Report.Device.Substring(0, 8)); return; }
-        if (rep != null && rep.Required && !later && (cover == "update" || home)) { if (cover != "update") Cover("update", ("PMS MANAGER must be updated.\n\n" + rep.Message).Trim()); return; }
+        bool home = current.Length == 0 && working == 0 && btnMove.Enabled && CanFocus;      // CanFocus is false while a dialog is open
+        if (Report.Blocked) { if (cover.Length > 0 || home) Cover("block", "This device has been blocked by the developer.\n\nDevice " + Report.Device.Substring(0, 8)); return; }
+        if (rep != null && rep.Required && !later && (cover == "update" || home && impProc == null)) { if (cover != "update") Cover("update", ("PMS MANAGER must be updated.\n\n" + rep.Message).Trim()); return; }
         if (cover.Length > 0) Cover("", "");
         if (rep == null || !home || !Acct.In) return;
         foreach (Note n in rep.Notes) if (Report.FirstTime(n)) MessageBox.Show(this, n.Body, n.Title.Length > 0 ? n.Title : U.Name);
@@ -273,27 +273,37 @@ class MainForm : Form
         }
         cover = kind; covText.Text = text; covUpd.Visible = kind == "update"; covUpd.Enabled = true; covGo.Visible = false;
         cov.Visible = kind.Length > 0; bar.Visible = stage.Visible = kind.Length == 0;
+        LayoutBar();      // buttons that changed while the bar was hidden
     }
 
     void ForcedUpdate()
     {
-        covUpd.Enabled = false; covText.Text = "Downloading the update ...";
+        covUpd.Enabled = false; covGo.Visible = true; covText.Text = "Downloading the update ...";      // nobody is locked out because GitHub is slow or cannot be reached
         ThreadPool.QueueUserWorkItem(delegate
         {
             string err = null;
-            try { if (Updater.Download(true)) Updater.Install(); else err = "No newer version was found on GitHub."; } catch (Exception e) { err = e.Message; }
+            try { if (!Updater.Download(true)) err = "No newer version was found on GitHub."; } catch (Exception e) { err = e.Message; }
             Ui(delegate
             {
-                if (err == null) { Close(); return; }
-                covText.Text = "The update did not work: " + err; covUpd.Enabled = covGo.Visible = true;      // nobody is locked out because GitHub cannot be reached
+                if (cover != "update") { if (err == null) UpdateReady(); return; }      // the person went on working
+                if (err == null) try { Updater.Install(); Close(); return; } catch (Exception e) { err = e.Message; }
+                covText.Text = "The update did not work: " + err; covUpd.Enabled = true;
             });
         });
     }
 
     void UpdateReady() { btnUpd.Visible = true; LayoutBar(); }
 
+    /* closing now would stop a database move half way */
+    bool DbBusy()
+    {
+        if (working == 0 && btnMove.Enabled) return false;
+        MessageBox.Show(this, "The database is being moved, exported or restored. Update when that is done.", U.Name); return true;
+    }
+
     void RestartToUpdate()
     {
+        if (DbBusy()) return;
         string msg = rep != null && rep.Message.Length > 0 ? rep.Message + "\n\n" : "";
         if (MessageBox.Show(this, msg + "PMS MANAGER " + Updater.Staged + " is downloaded. It goes in the next time the app starts.\n\nRestart now? A load that is running in the Importer would be stopped.",
                             U.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
@@ -318,7 +328,7 @@ class MainForm : Form
             string text = t.Text.Trim(), contact = c.Text.Trim();
             ThreadPool.QueueUserWorkItem(delegate
             {
-                string msg; try { msg = Report.Feedback(text, contact) ? "Sent. Thank you." : "Will be sent when you're online."; } catch (Exception e) { msg = "The feedback could not be saved: " + e.Message; }
+                string msg; try { msg = Report.Feedback(text, contact) ? "Sent. Thank you." : "Will be sent when you're online."; } catch (Exception e) { msg = "The feedback could not be sent: " + e.Message; }
                 Ui(delegate { MessageBox.Show(this, msg, U.Name); });
             });
         }
@@ -468,12 +478,12 @@ class MainForm : Form
         t1.BackColor = Color.White; t2.BackColor = Color.White;
         byte[] lg = U.Raw("soleh_logo.png");
         if (lg != null) { PictureBox pb = new PictureBox(); pb.Image = Image.FromStream(new MemoryStream(lg)); pb.SizeMode = PictureBoxSizeMode.Zoom; pb.Size = new Size(204, 82); pb.Location = new Point(18, 12); t1.Controls.Add(pb); }
-        Label l = new Label(); l.UseMnemonic = false; l.AutoSize = false;      // UseMnemonic: show the "&" of the ODCC line l.Location = new Point(18, 120); l.Size = new Size(560, 330);
+        Label l = new Label(); l.UseMnemonic = false; l.AutoSize = false; l.Location = new Point(18, 120); l.Size = new Size(560, 330);      // UseMnemonic: show the "&" of the ODCC line
         l.Text = U.Name + "  -  " + U.Company + "\n\nDeveloper: " + U.Developer + "\n" + U.Odcc + "\n" + U.DevEmail + "     " + U.DevPhone +
                  "\n\nApp version " + U.VerText + "      Update checker version " + Updater.CheckerVersion + " (GitHub releases, downloaded in the background)\n\nThe Importer loads the daily and weekly files into this company's own database; Site Monitor shows them: progress, plot map, charts, documents and daily reports." + (Report.On ? "\n\n" + Report.Privacy : "");
         t1.Controls.Add(l);
         Button up = new Button(); up.Text = "Check for updates"; up.AutoSize = true; up.Location = new Point(18, 460);
-        up.Click += delegate { f.Cursor = Cursors.WaitCursor; bool restart = Updater.Check(); f.Cursor = Cursors.Default; if (restart) { f.Close(); Close(); } };
+        up.Click += delegate { if (DbBusy()) return; f.Cursor = Cursors.WaitCursor; bool restart = Updater.Check(); f.Cursor = Cursors.Default; if (restart) { f.Close(); Close(); } };
         t1.Controls.Add(up);
         if (Report.On) { Button fb = new Button(); fb.Text = "Send feedback"; fb.AutoSize = true; fb.Location = new Point(190, 460); fb.Click += delegate { Feedback(f); }; t1.Controls.Add(fb); }
         Button ok = new Button(); ok.Text = "OK"; ok.AutoSize = true; ok.Location = new Point(500, 460); ok.DialogResult = DialogResult.OK;

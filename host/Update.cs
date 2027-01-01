@@ -96,15 +96,19 @@ static class Updater
     /* swap the files and start the new version; throws with this version back in its place */
     public static void Install()
     {
+        if (Staged == null) throw new Exception("the downloaded update is gone (antivirus?)");
         string old = Exe + ".old";
         File.Delete(old);
         File.Move(Exe, old);
         try { File.Move(New, Exe); Try(); Process.Start(new ProcessStartInfo(Exe, "--updated") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Exe) }); }
         catch      // e.g. the antivirus took the new file
         {
-            try { File.Delete(Bad); } catch { }
-            try { File.Move(Exe, Bad); } catch { }
-            try { File.Move(old, Exe); } catch { }
+            for (int i = 0; i < 20 && File.Exists(old); i++)      // an antivirus can hold the new file for some seconds: without this the PC is left with no app
+            {
+                if (i > 0) Thread.Sleep(500);
+                if (File.Exists(Exe)) { try { File.Delete(Bad); } catch { } try { File.Move(Exe, Bad); } catch { } }
+                try { File.Move(old, Exe); } catch { }
+            }
             throw;
         }
     }

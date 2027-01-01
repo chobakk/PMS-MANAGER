@@ -36,14 +36,14 @@ static class Test
         string app = Path.Combine(dir, "app"); Directory.CreateDirectory(app);
         U.DataDir = Path.Combine(dir, "data");
 
-        string latest = "{}", reply = "{\"ok\":true,\"blocked\":false,\"update\":null,\"announcements\":[]}"; byte[] file = null; int downloads = 0; List<string> posts = new List<string>();
+        string latest = "{}", reply = "{\"ok\":true,\"blocked\":false,\"update\":null,\"announcements\":[]}"; byte[] file = null; int downloads = 0, status = 200; List<string> posts = new List<string>();
         HttpListener web = new HttpListener(); string root = "http://127.0.0.1:48977/"; web.Prefixes.Add(root); web.Start();
         new Thread(delegate ()
         {
             while (true)
             {
                 HttpListenerContext c = web.GetContext(); byte[] b;
-                if (c.Request.HttpMethod == "POST") { string s = new StreamReader(c.Request.InputStream, Encoding.UTF8).ReadToEnd(); lock (posts) posts.Add(c.Request.Headers["apikey"] + " " + s); b = Encoding.UTF8.GetBytes(reply); }
+                if (c.Request.HttpMethod == "POST") { string s = new StreamReader(c.Request.InputStream, Encoding.UTF8).ReadToEnd(); lock (posts) posts.Add(c.Request.Headers["apikey"] + " " + s); b = Encoding.UTF8.GetBytes(reply); c.Response.StatusCode = status; }
                 else if (c.Request.Url.AbsolutePath == "/latest") b = Encoding.UTF8.GetBytes(latest);
                 else { downloads++; b = file; }
                 c.Response.OutputStream.Write(b, 0, b.Length); c.Response.Close();
@@ -72,6 +72,7 @@ static class Test
         latest = rel("1.2.4", v3); file = v3;
         Ok(Updater.Download(false) && !Updater.InstallStaged() && System.Reflection.AssemblyName.GetAssemblyName(Updater.Exe).Version.Build == 3, "a version that does not run here is taken back");
         n = downloads; Ok(!Updater.Download(false) && downloads == n && Updater.Staged == null, "and not tried again by itself");
+        Ok(Throws(Updater.Install) && File.Exists(Updater.Exe) && File.Exists(Updater.Exe + ".bad"), "nothing downloaded: nothing is swapped");
         latest = rel("1.2.5", v4); file = v4;
         Ok(Updater.Download(false) && Updater.InstallStaged(), "a later version is");
         latest = "{\"message\":\"rate limit\"}"; Ok(Throws(() => Updater.Download(false)), "GitHub refusing = an error the caller can show");
@@ -86,6 +87,10 @@ static class Test
         for (int i = 0; i < 7; i++) { Report.Crash(x, "window"); Thread.Sleep(3); }
         Ok(Directory.GetFiles(Path.Combine(U.DataDir, "report"), "crash-*").Length == 5, "at most 5 crashes wait");
         reply = "{\"ok\":false,\"error\":\"busy\"}";
+        status = 400; Ok(Throws(() => Report.Feedback("x", "")) && Directory.GetFiles(Path.Combine(U.DataDir, "report"), "feedback-*").Length == 0, "HTTP 400: not kept, and the person is told");
+        status = 500; Ok(!Report.Feedback("x", "") && Directory.GetFiles(Path.Combine(U.DataDir, "report"), "feedback-*").Length == 1, "HTTP 500: kept for later");
+        status = 200; File.Delete(Directory.GetFiles(Path.Combine(U.DataDir, "report"), "feedback-*")[0]); lock (posts) posts.Clear();
+        Ok(Report.Cut("a\0b\ud83d\ude00", 3) == "ab" && Report.Cut("ab\ud83d\ude00", 4).Length == 4, "no zero character, no half emoji");
         Ok(!Report.Feedback("salam \u0633\u0644\u0627\u0645", "me"), "feedback the server did not take waits");
         Ok(posts[0].StartsWith("pub {") && posts[0].Contains("\"app\":\"pms\"") && posts[0].Contains("\"type\":\"feedback\"") && posts[0].Contains("\"contact\":\"me\""), "the request has the contract's fields");
         reply = "{\"ok\":true,\"blocked\":true,\"more\":1,\"update\":{\"latest\":null,\"required\":true,\"message\":{\"fa\":\"F\"}},\"announcements\":[{\"id\":12,\"title\":{\"en\":\"T\"},\"body\":{\"en\":\"B\",\"fa\":\"F\"}}]}";
@@ -95,7 +100,7 @@ static class Test
         {
             Ok(posts.Count == 8 && posts[1].Contains("\"type\":\"open\""), "first open, then what waited: " + posts.Count);
             string all = string.Join("\n", posts.ToArray());
-            Ok(all.Contains("InvalidOperationException") && all.Contains("FormatException") && !all.Contains("Ali") && !all.Contains("secret"), "a crash has the error types, never the message");
+            Ok(all.Contains("InvalidOperationException") && all.Contains("FormatException") && !all.Contains("Ali") && !all.Contains("secret") && all.Contains("\"data\":{\"error\"") && all.Contains("\"where\":\"window\",\"version\":\"1.0.0\""), "a crash has the error types, never the message");
         }
         Ok(got != null && got.Required && got.Message == "F" && got.Notes.Count == 1 && got.Notes[0].Title == "T" && got.Notes[0].Body == "B", "reply read, the other language when one is missing");
         Ok(Report.FirstTime(got.Notes[0]) && !Report.FirstTime(got.Notes[0]), "an announcement shows once");
