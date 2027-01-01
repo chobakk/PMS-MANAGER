@@ -25,6 +25,13 @@ jobs:
           New-Item -ItemType Directory -Force $env:PMS_WORK | Out-Null
           .\build.ps1
           Copy-Item "$env:PMS_WORK\pmsm\app\PMS MANAGER.exe" "dist\PMS MANAGER selftest.exe"
+      - name: Update and report tests
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\utest"; New-Item -ItemType Directory -Force $d | Out-Null
+          & C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -target:exe -platform:x64 "-out:$d\Test.exe" -r:System.Web.Extensions.dll -r:System.Windows.Forms.dll host\test\Test.cs host\Update.cs host\Report.cs
+          if ($LASTEXITCODE) { throw 'test compile failed' }
+          Push-Location $d; .\Test.exe; if ($LASTEXITCODE) { throw 'a test failed' }; Pop-Location
       - name: Python files compile
         run: python -m compileall -q _src/py
       - uses: actions/upload-artifact@v4

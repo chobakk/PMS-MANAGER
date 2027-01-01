@@ -52,11 +52,11 @@ Set-Content $info -Encoding UTF8 -Value @(
   "static class BuildInfo { public const string Repo = `"$($env:PMS_REPO)`"; public static readonly string[] Changes = { $($chg -join ', ') }; }")
 $wargs = @("-win32icon:$root\host\soleh.ico", '-r:System.IO.Compression.dll', '-r:System.IO.Compression.FileSystem.dll') + $r
 $exe = "$root\dist\PMS MANAGER.exe"
-& $csc -nologo -optimize -target:winexe -platform:x64 "-out:$exe" @wargs -r:System.dll -r:System.Data.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Security.dll "-r:$lib\Microsoft.Web.WebView2.Core.dll" "-r:$lib\Microsoft.Web.WebView2.WinForms.dll" "$root\host\Host.cs" "$root\host\Window.cs" "$root\host\Update.cs" $info | Where-Object { $_ -notmatch 'warning' }
+& $csc -nologo -optimize -target:winexe -platform:x64 "-out:$exe" @wargs -r:System.Web.Extensions.dll -r:System.dll -r:System.Data.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Security.dll "-r:$lib\Microsoft.Web.WebView2.Core.dll" "-r:$lib\Microsoft.Web.WebView2.WinForms.dll" "$root\host\Host.cs" "$root\host\Window.cs" "$root\host\Update.cs" "$root\host\Report.cs" $info | Where-Object { $_ -notmatch 'warning' }
 if ($LASTEXITCODE) { throw 'window compile failed' }
 if (Test-Path D:\CLAUDE\PPC-Viewer\tools\sign.ps1) { try { powershell -NoProfile -ExecutionPolicy Bypass -File D:\CLAUDE\PPC-Viewer\tools\sign.ps1 -Exe $exe | Out-Null } catch { } }
 # test copy (not shipped): same window code + --selftest
 $t = "$work\pmsm\app"; if (Test-Path $t) { Remove-Item $t -Recurse -Force }; New-Item -ItemType Directory -Force $t | Out-Null
-& $csc -nologo -define:SELFTEST -target:winexe -platform:x64 "-out:$t\PMS MANAGER.exe" @wargs -r:System.Management.dll -r:System.dll -r:System.Data.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Security.dll "-r:$lib\Microsoft.Web.WebView2.Core.dll" "-r:$lib\Microsoft.Web.WebView2.WinForms.dll" "$root\host\Host.cs" "$root\host\Window.cs" "$root\host\Update.cs" $info "$root\host\SelfTest.cs" | Where-Object { $_ -notmatch 'warning' }
+& $csc -nologo -define:SELFTEST -target:winexe -platform:x64 "-out:$t\PMS MANAGER.exe" @wargs -r:System.Web.Extensions.dll -r:System.Management.dll -r:System.dll -r:System.Data.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Security.dll "-r:$lib\Microsoft.Web.WebView2.Core.dll" "-r:$lib\Microsoft.Web.WebView2.WinForms.dll" "$root\host\Host.cs" "$root\host\Window.cs" "$root\host\Update.cs" "$root\host\Report.cs" $info "$root\host\SelfTest.cs" | Where-Object { $_ -notmatch 'warning' }
 if ($LASTEXITCODE) { throw 'test compile failed' }
 'built {0}  {1:N1} MB' -f $exe, ((Get-Item $exe).Length / 1MB)
