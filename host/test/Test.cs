@@ -78,6 +78,7 @@ static class Test
         latest = "{\"message\":\"rate limit\"}"; Ok(Throws(() => Updater.Download(false)), "GitHub refusing = an error the caller can show");
 
         /* ---- reports ---- */
+        Report.Url = "";      // never the real address
         Ok(Report.Hash("windows", "4c4c4544-0042-3510-8056-b4c04f4d3132") == "51b9b45bad1766ecfda704a6d084377a580f02fc1daf128109fff6f26271592c", "device code as in the contract");
         Exception x = null; try { try { int.Parse("secret@x.com"); } catch (Exception e) { throw new InvalidOperationException("cell of 'Ali' 123456", e); } } catch (Exception e) { x = e; }
         Report.Crash(x, "window"); Report.Start(delegate { Ok(false, "off means off"); });

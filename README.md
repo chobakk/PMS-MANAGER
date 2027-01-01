@@ -7,7 +7,7 @@ Windows app for following the progress of a construction project. It has two par
 - Every time the app opens it asks GitHub for the latest release and downloads a newer one next to itself in the background (offline or blocked = it just works on). The file is checked against the release's SHA-256 and its own version number, and goes in by itself at the next start, or at once with "Update ready" in the top bar (`host/Update.cs`). If the new version does not run on the PC, the old one is put back. The PC must reach api.github.com, github.com and *.githubusercontent.com, and the exe's folder must be writable.
 
 ## What the app tells its developer
-Off until `Report.Url` in `host/Report.cs` has an address. With an address: this app tells its developer the device's name, a device code, the app version and when the app was last used. If the app crashes, it sends a technical error report (error type and stack, never the message text). Feedback goes only when a person writes it in About. Project data, user names and file names are not sent. The developer can also show a notice, ask for an update, or block a device.
+This app tells its developer the device's name, a device code, the app version and when the app was last used. If the app crashes, it sends a technical error report (error type and stack, never the message text). Feedback goes only when a person writes it in About. Project data, user names and file names are not sent. The developer can also show a notice, ask for an update, or block a device. An empty `Report.Url` in `host/Report.cs` switches all of this off.
 
 ## Database
 - Two databases: one for progress data, one for documents.

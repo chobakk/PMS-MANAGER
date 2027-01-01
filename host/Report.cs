@@ -18,7 +18,7 @@ class Reply { public bool Ok, Blocked, Required; public string Error, Message = 
 static class Report
 {
     // these can only send reports, never read them: safe in a public program
-    public static string Url = "", ApiKey = "";      // empty = off, until the manager's database exists
+    public static string Url = "https://ezlmbhfqbwkiylagylrj.supabase.co/rest/v1/rpc/report", ApiKey = "sb_publishable_vIugnWSfIbBjua8WKs13rg_tmnWfXIT";      // empty Url = off
     const string App = "pms", AppKey = "pms_535ff56d97f07571c51248e9";
 
     public const string Privacy = "This app tells its developer the device's name, a device code, the app version and when the app was last used. If the app crashes, it sends a technical error report. Your own data is not sent.";
